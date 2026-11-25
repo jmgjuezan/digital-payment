@@ -6,10 +6,6 @@ vi.mock('@/app/transactions/new/actions', () => ({
   createPayment: vi.fn(),
 }))
 
-vi.mock('@/app/actions/server-time', () => ({
-  getCurrentServerTime: vi.fn().mockResolvedValue('2026-11-09T16:47:00.000Z'),
-}))
-
 const initialServerTime = '2026-11-09T16:47:00.000Z'
 
 describe('NewTransactionForm Component', () => {

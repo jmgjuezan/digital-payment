@@ -103,6 +103,17 @@ describe('updatePayment action', () => {
     expect(mockUpdate).toHaveBeenCalled()
   })
 
+  it('allows moderator to edit any transaction regardless of creator', async () => {
+    mockRoleQuery.mockResolvedValue({ data: { role: 'moderator' }, error: null })
+    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'other-user' }, error: null })
+
+    await expect(updatePayment(42, getValidPaymentForm())).resolves.toEqual({
+      success: true,
+      redirectTo: '/dashboard',
+    })
+    expect(mockUpdate).toHaveBeenCalled()
+  })
+
   it('rejects users without edit permission without updating', async () => {
     mockRoleQuery.mockResolvedValue({ data: { role: 'user' }, error: null })
 

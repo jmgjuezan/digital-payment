@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { CircleHelp } from 'lucide-react'
 import { createPayment, type CreatePaymentState } from '@/app/transactions/new/actions'
-import { getCurrentServerTime } from '@/app/actions/server-time'
 import { calculatePaymentCharge } from '@/lib/payment-charge'
 import { getPaymentTypesForDevice } from '@/lib/payment-options'
 import { getTimeInPaymentTimeZone, getTodayInPaymentTimeZone, getYesterdayInPaymentTimeZone } from '@/lib/server-time'
@@ -22,9 +21,12 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
   const [deviceMenuOpen, setDeviceMenuOpen] = useState(false)
   const [activeDeviceIndex, setActiveDeviceIndex] = useState(-1)
   const [deviceSelectionError, setDeviceSelectionError] = useState(false)
-  const [serverTime, setServerTime] = useState(initialServerTime)
-  const [paymentDate, setPaymentDate] = useState(() => getTodayInPaymentTimeZone(new Date(initialServerTime)))
-  const [paymentTime, setPaymentTime] = useState(() => getTimeInPaymentTimeZone(new Date(initialServerTime)))
+  const serverDate = new Date(initialServerTime)
+  const today = getTodayInPaymentTimeZone(serverDate)
+  const yesterday = getYesterdayInPaymentTimeZone(serverDate)
+  const currentPaymentTime = getTimeInPaymentTimeZone(serverDate)
+  const [paymentDate, setPaymentDate] = useState(() => today)
+  const [paymentTime, setPaymentTime] = useState(() => currentPaymentTime)
   const [amount, setAmount] = useState('')
   const [charge, setCharge] = useState('')
   const [transactionId, setTransactionId] = useState('')
@@ -35,10 +37,6 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
   const chargeHelpTooltipRef = useRef<HTMLSpanElement>(null)
   const formErrorRef = useRef<HTMLParagraphElement>(null)
   const transactionIdRequired = Boolean(paymentType) && !paymentType.endsWith('Load')
-  const serverDate = new Date(serverTime)
-  const today = getTodayInPaymentTimeZone(serverDate)
-  const yesterday = getYesterdayInPaymentTimeZone(serverDate)
-  const currentPaymentTime = getTimeInPaymentTimeZone(serverDate)
   const savingDialogRef = useRef<HTMLDialogElement>(null)
   const paymentTypeInputRef = useRef<HTMLInputElement>(null)
   const deviceInputRef = useRef<HTMLInputElement>(null)
@@ -50,21 +48,6 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
   const filteredDevices = deviceOptions.filter((option) =>
     option.toLowerCase().includes(deviceQuery.trim().toLowerCase()),
   )
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      void getCurrentServerTime().then((time) => {
-        if (time) setServerTime(time)
-      })
-    }, 30_000)
-
-    return () => window.clearInterval(intervalId)
-  }, [])
-
-  async function refreshServerTime() {
-    const time = await getCurrentServerTime()
-    if (time) setServerTime(time)
-  }
 
   useEffect(() => {
     const dialog = savingDialogRef.current
@@ -441,7 +424,6 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
           type='time'
           tabIndex={5}
           value={paymentTime}
-          onFocus={() => void refreshServerTime()}
           onChange={(event) => {
             setPaymentTime(event.target.value)
           }}

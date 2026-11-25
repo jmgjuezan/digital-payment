@@ -15,6 +15,7 @@
 | `note` | `text` |  Nullable |
 | `date` | `date` |  |
 | `created_by` | `text` | Required; set by a database trigger from the authenticated user's `user_roles.email` |
+| `cash_charge` | `float8` |  Nullable |
 
 Migration `20261102000000_use_email_for_payment_creator.sql` replaces existing creator UUIDs with the corresponding `user_roles.email`. It stops with an error if any existing payment creator has no matching non-empty email, so those role records must be corrected before applying it. Migration `20261104000000_generate_payment_creator_in_database.sql` sets `created_by` before each insert; application inserts should omit `id`, `created_at`, and `created_by`.
 
