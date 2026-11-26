@@ -13,7 +13,7 @@ export async function getServerTime(supabase: SupabaseClient) {
   return serverTime
 }
 
-export function getTodayInPaymentTimeZone(serverTime: Date) {
+export function getTodayInPaymentTimeZone(serverTime: Date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: paymentTimeZone,
     year: 'numeric',

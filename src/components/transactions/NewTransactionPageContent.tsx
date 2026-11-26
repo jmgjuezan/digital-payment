@@ -32,8 +32,7 @@ export default async function NewTransactionPageContent() {
   if (!user) redirect('/login')
   const role = await getUserRole(supabase, user.id)
   if (role !== 'admin' && role !== 'user') redirect('/dashboard')
-  const serverTime = await getServerTime(supabase)
-  const today = getTodayInPaymentTimeZone(serverTime)
+  const today = getTodayInPaymentTimeZone()
 
   const { count, error } = await supabase
     .from('balances')
@@ -41,6 +40,9 @@ export default async function NewTransactionPageContent() {
     .eq('date', today)
 
   const requiresBalance = Boolean(error) || !count
+  const serverTimePromise = getServerTime(supabase)
+    .then((time) => time.toISOString())
+    .catch(() => new Date().toISOString())
 
   return (
     <main className='dashboard-shell has-action-footer'>
@@ -71,7 +73,7 @@ export default async function NewTransactionPageContent() {
         </div>
         {requiresBalance ? (
           <BalanceRequiredDialog open hasError={Boolean(error)} canManageBalances={role === 'admin'} onClose={() => redirect('/dashboard')} />
-        ) : <NewTransactionForm initialServerTime={serverTime.toISOString()} />}
+        ) : <NewTransactionForm initialServerTime={serverTimePromise} />}
       </section>
     </main>
   )

@@ -9,7 +9,7 @@ import { getTimeInPaymentTimeZone, getTodayInPaymentTimeZone, getYesterdayInPaym
 
 const initialState: CreatePaymentState = {}
 
-export default function NewTransactionForm({ initialServerTime }: { initialServerTime: string }) {
+export default function NewTransactionForm({ initialServerTime }: { initialServerTime: string | Promise<string> }) {
   const [state, action, pending] = useActionState(createPayment, initialState)
   const [paymentType, setPaymentType] = useState('')
   const [paymentTypeQuery, setPaymentTypeQuery] = useState('')
@@ -20,13 +20,19 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
   const [deviceQuery, setDeviceQuery] = useState('')
   const [deviceMenuOpen, setDeviceMenuOpen] = useState(false)
   const [activeDeviceIndex, setActiveDeviceIndex] = useState(-1)
+  const isPromise = typeof (initialServerTime as unknown as Promise<string>)?.then === 'function'
+  const syncDate = !isPromise && initialServerTime ? new Date(initialServerTime as string) : null
+  const syncToday = syncDate ? getTodayInPaymentTimeZone(syncDate) : ''
+  const syncYesterday = syncDate ? getYesterdayInPaymentTimeZone(syncDate) : ''
+  const syncCurrentPaymentTime = syncDate ? getTimeInPaymentTimeZone(syncDate) : ''
+
   const [deviceSelectionError, setDeviceSelectionError] = useState(false)
-  const serverDate = new Date(initialServerTime)
-  const today = getTodayInPaymentTimeZone(serverDate)
-  const yesterday = getYesterdayInPaymentTimeZone(serverDate)
-  const currentPaymentTime = getTimeInPaymentTimeZone(serverDate)
-  const [paymentDate, setPaymentDate] = useState(() => today)
-  const [paymentTime, setPaymentTime] = useState(() => currentPaymentTime)
+  const [isServerTimeLoaded, setIsServerTimeLoaded] = useState(!isPromise)
+  const [today, setToday] = useState(syncToday)
+  const [yesterday, setYesterday] = useState(syncYesterday)
+  const [currentPaymentTime, setCurrentPaymentTime] = useState(syncCurrentPaymentTime)
+  const [paymentDate, setPaymentDate] = useState(syncToday)
+  const [paymentTime, setPaymentTime] = useState(syncCurrentPaymentTime)
   const [amount, setAmount] = useState('')
   const [charge, setCharge] = useState('')
   const [transactionId, setTransactionId] = useState('')
@@ -48,6 +54,30 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
   const filteredDevices = deviceOptions.filter((option) =>
     option.toLowerCase().includes(deviceQuery.trim().toLowerCase()),
   )
+
+  useEffect(() => {
+    let active = true
+    if (isPromise) {
+      void Promise.resolve(initialServerTime).then((time) => {
+        if (!active || !time) return
+        const serverDate = new Date(time)
+        const resolvedToday = getTodayInPaymentTimeZone(serverDate)
+        const resolvedYesterday = getYesterdayInPaymentTimeZone(serverDate)
+        const resolvedTime = getTimeInPaymentTimeZone(serverDate)
+
+        setToday(resolvedToday)
+        setYesterday(resolvedYesterday)
+        setCurrentPaymentTime(resolvedTime)
+        setPaymentDate((current) => current || resolvedToday)
+        setPaymentTime((current) => current || resolvedTime)
+        setIsServerTimeLoaded(true)
+      })
+    }
+
+    return () => {
+      active = false
+    }
+  }, [initialServerTime, isPromise])
 
   useEffect(() => {
     const dialog = savingDialogRef.current
@@ -404,14 +434,20 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
           name='date'
           type='date'
           tabIndex={11}
-          min={yesterday}
-          max={today}
+          min={yesterday || undefined}
+          max={today || undefined}
           value={paymentDate}
           onChange={(event) => {
             const selectedDate = event.target.value
-            const nextPaymentDate = selectedDate && selectedDate < yesterday ? yesterday : selectedDate > today ? today : selectedDate
+            const nextPaymentDate = selectedDate && yesterday && selectedDate < yesterday
+              ? yesterday
+              : selectedDate && today && selectedDate > today
+                ? today
+                : selectedDate
             setPaymentDate(nextPaymentDate)
-            if (nextPaymentDate === today && paymentTime > currentPaymentTime) setPaymentTime(currentPaymentTime)
+            if (nextPaymentDate === today && currentPaymentTime && paymentTime > currentPaymentTime) {
+              setPaymentTime(currentPaymentTime)
+            }
           }}
           required
         />
@@ -423,7 +459,9 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
           name='time'
           type='time'
           tabIndex={5}
+          max={paymentDate === today && currentPaymentTime ? currentPaymentTime : undefined}
           value={paymentTime}
+          readOnly={!isServerTimeLoaded}
           onChange={(event) => {
             setPaymentTime(event.target.value)
           }}

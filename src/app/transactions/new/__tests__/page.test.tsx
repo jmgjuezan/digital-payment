@@ -106,4 +106,14 @@ describe('NewTransactionPage', () => {
     expect(page.type).toBe(Suspense)
     expect(page.props.fallback.type).toBe(NewTransactionPageSkeleton)
   })
+
+  it('does not wait for server time retrieval before rendering the form', async () => {
+    mockEq.mockResolvedValue({ count: 1, error: null })
+    mockRpc.mockReturnValue(new Promise(() => {}))
+
+    const { render, screen } = await import('@testing-library/react')
+    render(await NewTransactionPageContent())
+
+    expect(screen.getByTestId('new-transaction-form')).toBeInTheDocument()
+  })
 })

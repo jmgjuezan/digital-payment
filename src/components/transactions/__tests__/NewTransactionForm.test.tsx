@@ -102,4 +102,27 @@ describe('NewTransactionForm Component', () => {
     fireEvent.click(helpButton)
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
+
+  it('makes payment time read-only while waiting for async server time, then enables it when done', async () => {
+    let resolveServerTime: (time: string) => void
+    const pendingServerTime = new Promise<string>((resolve) => {
+      resolveServerTime = resolve
+    })
+
+    const { waitFor, act } = await import('@testing-library/react')
+    render(<NewTransactionForm initialServerTime={pendingServerTime} />)
+
+    const paymentTimeInput = screen.getByLabelText(/payment time/i) as HTMLInputElement
+    expect(paymentTimeInput.readOnly).toBe(true)
+    expect(paymentTimeInput.value).toBe('')
+
+    act(() => {
+      resolveServerTime!('2026-11-09T16:47:00.000Z')
+    })
+
+    await waitFor(() => {
+      expect(paymentTimeInput.readOnly).toBe(false)
+      expect(paymentTimeInput.value).toBe('00:47')
+    })
+  })
 })
