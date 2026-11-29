@@ -488,5 +488,23 @@ describe('NewTransactionForm — extended coverage', () => {
       const tranIdInput = screen.getByLabelText(/transaction id/i) as HTMLInputElement
       expect(tranIdInput.required).toBe(false)
     })
+
+    it('converts transaction ID to uppercase when entered', () => {
+      render(<NewTransactionForm initialServerTime='2026-11-09T16:47:00.000Z' />)
+
+      const tranIdInput = screen.getByLabelText(/transaction id/i) as HTMLInputElement
+      fireEvent.change(tranIdInput, { target: { value: 'ab12' } })
+
+      expect(tranIdInput.value).toBe('AB12')
+    })
+
+    it('only allows letters and numbers in the transaction ID field', () => {
+      render(<NewTransactionForm initialServerTime='2026-11-09T16:47:00.000Z' />)
+
+      const tranIdInput = screen.getByLabelText(/transaction id/i) as HTMLInputElement
+      fireEvent.change(tranIdInput, { target: { value: 'a@b#1-2 ' } })
+
+      expect(tranIdInput.value).toBe('AB12')
+    })
   })
 })

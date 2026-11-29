@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, CalendarDays, Check, Copy, LayoutGrid, List, LogOut
 import Link from 'next/link'
 import { getTransactionsForDate } from '@/app/dashboard/actions'
 import AppActionFooter from '@/components/layout/AppActionFooter'
+import { getPaymentTypeGroup, isPaymentInTypeGroup } from '@/lib/payment-options'
 
 export type Payment = {
   id: number
@@ -196,6 +197,10 @@ export default function DashboardTransactions({
     () => [...new Set(transactions.map((payment) => payment.type).filter(Boolean))].sort((first, second) => first.localeCompare(second)),
     [transactions],
   )
+  const paymentGroups = useMemo(
+    () => [...new Set(transactions.map((payment) => getPaymentTypeGroup(payment.type)).filter(Boolean))].sort((first, second) => first.localeCompare(second)),
+    [transactions],
+  )
   const devices = useMemo(
     () => [...new Set(transactions.map((payment) => payment.device).filter(Boolean))].sort((first, second) => first.localeCompare(second, undefined, { numeric: true })),
     [transactions],
@@ -206,7 +211,7 @@ export default function DashboardTransactions({
   )
   const availableSortFields = canManageBalances ? [...sortFields, creatorField] : sortFields
   const filteredTransactions = useMemo(
-    () => transactions.filter((payment) => (!typeFilter || payment.type === typeFilter)
+    () => transactions.filter((payment) => (!typeFilter || payment.type === typeFilter || isPaymentInTypeGroup(payment.type, typeFilter))
       && (!deviceFilter || payment.device === deviceFilter)
       && (!creatorFilter || payment.created_by === creatorFilter)),
     [transactions, typeFilter, deviceFilter, creatorFilter],
@@ -461,7 +466,18 @@ export default function DashboardTransactions({
               <span>Type</span>
               <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} disabled={isDateLoading}>
                 <option value=''>All types</option>
-                {paymentTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+                {paymentGroups.length > 0 && (
+                  <optgroup label='Consolidated types'>
+                    {paymentGroups.map((group) => <option key={group} value={group}>{group}</option>)}
+                  </optgroup>
+                )}
+                {paymentGroups.length > 0 ? (
+                  <optgroup label='Specific types'>
+                    {paymentTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+                  </optgroup>
+                ) : (
+                  paymentTypes.map((type) => <option key={type} value={type}>{type}</option>)
+                )}
               </select>
             </label>
             <label className='transaction-filter-control'>

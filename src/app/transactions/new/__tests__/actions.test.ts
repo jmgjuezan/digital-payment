@@ -313,4 +313,35 @@ describe('createPayment action', () => {
     expect(mockInsert.mock.calls[0][0]).not.toHaveProperty('payment_time')
     expect(mockRedirect).toHaveBeenCalledWith('/dashboard')
   })
+
+  it('converts lowercase tran_id to uppercase when creating a payment', async () => {
+    const formData = new FormData()
+    formData.set('date', today)
+    formData.set('time', '00:00:00')
+    formData.set('amount', '500')
+    formData.set('charge', '5')
+    formData.set('type', 'GCash Cash-in')
+    formData.set('device', 'CP1')
+    formData.set('tran_id', 'ab12')
+
+    await expect(createPayment({}, formData)).rejects.toThrow('NEXT_REDIRECT:/dashboard')
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({
+      tran_id: 'AB12',
+    }))
+  })
+
+  it('returns error when tran_id contains invalid characters', async () => {
+    const formData = new FormData()
+    formData.set('date', today)
+    formData.set('time', '00:00:00')
+    formData.set('amount', '500')
+    formData.set('charge', '5')
+    formData.set('type', 'GCash Cash-in')
+    formData.set('device', 'CP1')
+    formData.set('tran_id', 'AB@1')
+
+    const result = await createPayment({}, formData)
+    expect(result).toEqual({ error: 'Transaction ID must contain only letters and numbers.' })
+    expect(mockInsert).not.toHaveBeenCalled()
+  })
 })

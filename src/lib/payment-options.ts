@@ -70,3 +70,18 @@ export function getPaymentTypesForDevice(device: string): readonly string[] {
     'GCash Load',
   ] as const
 }
+
+export function getPaymentTypeGroup(type: string | null | undefined): string {
+  if (!type) return ''
+  const match = type.trim().match(/^(.*?)\s+(?:cash-in|cash-out|load)$/i)
+  if (!match) return ''
+  const base = match[1].trim()
+  if (base.toLowerCase() === 'maribank') return 'Maribank'
+  return base
+}
+
+export function isPaymentInTypeGroup(type: string | null | undefined, group: string): boolean {
+  if (!type || !group) return false
+  const paymentGroup = getPaymentTypeGroup(type)
+  return Boolean(paymentGroup && paymentGroup.toLowerCase() === group.trim().toLowerCase())
+}

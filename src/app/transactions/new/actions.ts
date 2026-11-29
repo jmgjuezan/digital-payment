@@ -13,7 +13,7 @@ export type CreatePaymentState = {
 
 export async function createPayment(_previousState: CreatePaymentState, formData: FormData): Promise<CreatePaymentState> {
   const type = String(formData.get('type') ?? '').trim()
-  const tranId = String(formData.get('tran_id') ?? '').trim()
+  const tranId = String(formData.get('tran_id') ?? '').trim().toUpperCase()
   const paymentDate = String(formData.get('date') ?? '').trim()
   const paymentTime = String(formData.get('time') ?? '').trim()
   const device = String(formData.get('device') ?? '').trim()
@@ -39,6 +39,7 @@ export async function createPayment(_previousState: CreatePaymentState, formData
   }
 
   if (tranId.length > 4) return { error: 'Transaction ID must be 4 characters or fewer.' }
+  if (tranId && !/^[A-Z0-9]+$/.test(tranId)) return { error: 'Transaction ID must contain only letters and numbers.' }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY

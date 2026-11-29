@@ -305,4 +305,66 @@ describe('DashboardTransactions Component', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/transactions could not be loaded/i)
   })
+
+  it('filters by consolidated payment type and groups subtypes together', () => {
+    const extendedPayments: Payment[] = [
+      ...mockPayments,
+      {
+        id: 3,
+        created_at: '2026-10-31T03:00:00Z',
+        type: 'GCash Cash-out',
+        tran_id: 'TX101',
+        date: '2026-10-31',
+        time: '12:00:00',
+        charge: 5,
+        amount: 500,
+        device: 'CP1',
+        created_by: 'creator@example.com',
+        note: null,
+      },
+      {
+        id: 4,
+        created_at: '2026-10-31T04:00:00Z',
+        type: 'GCash Load',
+        tran_id: null,
+        date: '2026-10-31',
+        time: '13:00:00',
+        charge: 0,
+        amount: 100,
+        device: 'CP1',
+        created_by: 'creator@example.com',
+        note: null,
+      },
+    ]
+
+    render(<DashboardTransactions transactions={extendedPayments} hasError={false} timeZone='Asia/Manila' selectedDate='2026-10-31' userEmail='' />)
+
+    // Verify consolidated and specific optgroups exist in Type select
+    const typeSelect = screen.getByLabelText('Type') as HTMLSelectElement
+    const consolidatedGroup = typeSelect.querySelector('optgroup[label="Consolidated types"]')
+    const specificGroup = typeSelect.querySelector('optgroup[label="Specific types"]')
+    expect(consolidatedGroup).toBeInTheDocument()
+    expect(specificGroup).toBeInTheDocument()
+
+    // Filter by consolidated GCash
+    fireEvent.change(typeSelect, { target: { value: 'GCash' } })
+
+    // Count should be 3 (GCash Cash-in, GCash Cash-out, GCash Load)
+    expect(screen.getByText('3', { selector: '.dashboard-count span' })).toBeInTheDocument()
+    expect(screen.getByText('TX100')).toBeInTheDocument()
+    expect(screen.getByText('TX101')).toBeInTheDocument()
+    expect(screen.queryByText('TX200')).not.toBeInTheDocument()
+
+    // Filter by consolidated Maya
+    fireEvent.change(typeSelect, { target: { value: 'Maya' } })
+    expect(screen.getByText('1', { selector: '.dashboard-count span' })).toBeInTheDocument()
+    expect(screen.getByText('TX200')).toBeInTheDocument()
+    expect(screen.queryByText('TX100')).not.toBeInTheDocument()
+
+    // Filter by specific GCash Cash-in
+    fireEvent.change(typeSelect, { target: { value: 'GCash Cash-in' } })
+    expect(screen.getByText('1', { selector: '.dashboard-count span' })).toBeInTheDocument()
+    expect(screen.getByText('TX100')).toBeInTheDocument()
+    expect(screen.queryByText('TX101')).not.toBeInTheDocument()
+  })
 })

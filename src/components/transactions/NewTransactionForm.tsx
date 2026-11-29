@@ -554,7 +554,7 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
           placeholder={transactionIdRequired ? 'Required, up to 4 characters' : 'Optional, up to 4 characters'}
           required={transactionIdRequired}
           value={transactionId}
-          onChange={(event) => setTransactionId(event.target.value)}
+          onChange={(event) => setTransactionId(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
           autoComplete='off'
         />
       </div>
