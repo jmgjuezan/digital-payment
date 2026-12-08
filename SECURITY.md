@@ -13,7 +13,7 @@ This document outlines the security standards and practices for the Digital Paym
 The application uses three user roles:
 - **admin**: Full access to all features including editing any transaction
 - **moderator**: Can manage balances and view/edit transactions
-- **user**: Can create transactions and view data, but cannot manage balances
+- **user**: Can create transactions and view the balances dashboard, but cannot add balances
 
 **Implementation Rules:**
 1. Check user role before allowing any privileged operation

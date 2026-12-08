@@ -391,9 +391,9 @@ export default function DashboardTransactions({
                 <thead>
                   <tr>
                     <th scope='col'>Payment type</th>
-                    <th scope='col'>Transactions</th>
-                    <th scope='col'>Total amount</th>
-                    <th scope='col'>Total charges</th>
+                    <th scope='col'>Txns</th>
+                    <th scope='col'>Amount</th>
+                    <th scope='col'>Charges</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -407,6 +407,27 @@ export default function DashboardTransactions({
                   ))}
                 </tbody>
               </table>
+              <ul className='type-summary-cards' aria-label='Payment type subtotals'>
+                {totalsByType.map(([type, totals]) => (
+                  <li key={type} className='type-summary-card'>
+                    <span className='type-summary-card-type'>{type}</span>
+                    <dl className='type-summary-card-details'>
+                      <div>
+                        <dt>Transactions</dt>
+                        <dd>{totals.count}</dd>
+                      </div>
+                      <div>
+                        <dt>Amount</dt>
+                        <dd>{currency.format(totals.amount)}</dd>
+                      </div>
+                      <div>
+                        <dt>Charges</dt>
+                        <dd>{currency.format(totals.charge)}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           <div className='type-summary-dialog-footer'>
@@ -607,6 +628,7 @@ export default function DashboardTransactions({
         current='transactions'
         userKey={userEmail}
         canManageBalances={canManageBalances}
+        canViewBalances={canManageBalances || canAddTransactions}
         canAddTransactions={canAddTransactions}
         selectedDate={selectedDate}
         today={today}

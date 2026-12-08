@@ -31,6 +31,11 @@ export async function hasBalanceManagementAccess(supabase: SupabaseClient, userI
   return role === 'admin' || role === 'moderator'
 }
 
+export async function hasBalanceDashboardAccess(supabase: SupabaseClient, userId: string) {
+  const role = await getUserRole(supabase, userId)
+  return role === 'admin' || role === 'moderator' || role === 'user'
+}
+
 export async function hasTransactionCreationAccess(supabase: SupabaseClient, userId: string) {
   const role = await getUserRole(supabase, userId)
   return role === 'admin' || role === 'user'

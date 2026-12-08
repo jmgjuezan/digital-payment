@@ -96,11 +96,26 @@ describe('getBalancesForDate action', () => {
     expect(mockRedirect).toHaveBeenCalledWith('/login')
   })
 
-  it('redirects users without admin or moderator role away from balances', async () => {
+  it('allows users to read balances', async () => {
     mockRoleQuery.mockResolvedValue({ data: { role: 'user' }, error: null })
+    mockBalancesSelect.mockReturnValue({
+      eq: () => ({
+        order: () => Promise.resolve({ data: [], error: null }),
+      }),
+    })
+    mockPaymentsSelect.mockReturnValue({
+      gte: () => ({
+        lte: () => Promise.resolve({ data: [], error: null }),
+      }),
+    })
 
-    await expect(getBalancesForDate(today)).rejects.toThrow('NEXT_REDIRECT:/dashboard')
-    expect(mockRedirect).toHaveBeenCalledWith('/dashboard')
+    await expect(getBalancesForDate(today)).resolves.toEqual({
+      balances: [],
+      payments: [],
+      hasError: false,
+      hasPaymentError: false,
+    })
+    expect(mockRedirect).not.toHaveBeenCalled()
   })
 
   it('fetches and returns balances and payments correctly', async () => {

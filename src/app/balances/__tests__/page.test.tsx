@@ -50,10 +50,13 @@ describe('BalancesPage', () => {
     await expect(BalancesPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_REDIRECT:/login')
   })
 
-  it('redirects users without admin or moderator role to the transaction dashboard', async () => {
+  it('allows users to view balances without balance-management controls', async () => {
     mockRoleQuery.mockResolvedValue({ data: { role: 'user' }, error: null })
 
-    await expect(BalancesPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_REDIRECT:/dashboard')
+    const page = await BalancesPage({ searchParams: Promise.resolve({}) })
+    const footer = page.props.children[2]
+
+    expect(footer.props.canManageBalances).toBe(false)
   })
 
   it('uses a valid selected date and starts both data queries', async () => {

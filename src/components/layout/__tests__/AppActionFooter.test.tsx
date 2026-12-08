@@ -49,10 +49,10 @@ describe('AppActionFooter', () => {
     })
   })
 
-  it('hides balance navigation from users without balance management access', () => {
-    render(<AppActionFooter current='transactions' userKey='footer-user' canAddTransactions />)
+  it('shows balance navigation to users without balance management access', () => {
+    render(<AppActionFooter current='transactions' userKey='footer-user' canViewBalances canAddTransactions />)
 
-    expect(screen.queryByRole('link', { name: /balances/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /balances/i })).toHaveAttribute('href', '/balances')
     expect(screen.getByRole('button', { name: /add transaction/i })).toBeInTheDocument()
   })
 

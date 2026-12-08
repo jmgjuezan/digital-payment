@@ -255,6 +255,16 @@ describe('DashboardTransactions Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /summary by payment type/i }))
     expect(screen.getByRole('heading', { name: 'Totals by payment type' })).toBeInTheDocument()
     expect(screen.getAllByText('GCash Cash-in').length).toBeGreaterThan(0)
+
+    // Mobile cards also render the payment type
+    const cardList = screen.getByRole('list', { name: 'Payment type subtotals' })
+    expect(within(cardList).getAllByText('GCash Cash-in').length).toBeGreaterThan(0)
+    const cards = within(cardList).getAllByRole('listitem')
+    expect(cards.length).toBeGreaterThan(0)
+    // Each card has dt/dd for Transactions, Amount, Charges
+    expect(within(cards[0]).getByText('Transactions')).toBeInTheDocument()
+    expect(within(cards[0]).getByText('Amount')).toBeInTheDocument()
+    expect(within(cards[0]).getByText('Charges')).toBeInTheDocument()
   })
 
   it('shows the consolidated total and its formula in the payment summary', () => {

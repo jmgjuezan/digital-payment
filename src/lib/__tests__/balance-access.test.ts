@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getUserRole, getUserRoleDetails, hasBalanceManagementAccess, hasTransactionCreationAccess, resolvePaymentCreatorEmails } from '@/lib/balance-access'
+import { getUserRole, getUserRoleDetails, hasBalanceDashboardAccess, hasBalanceManagementAccess, hasTransactionCreationAccess, resolvePaymentCreatorEmails } from '@/lib/balance-access'
 
 function makeSupabaseRoleLookup(result: { data: { role: string; email?: string } | null; error: unknown }) {
   const maybeSingle = vi.fn().mockResolvedValue(result)
@@ -33,7 +33,25 @@ describe('hasBalanceManagementAccess', () => {
     await expect(hasBalanceManagementAccess(missingRole.client, 'user-1')).resolves.toBe(false)
     await expect(hasBalanceManagementAccess(failedLookup.client, 'user-1')).resolves.toBe(false)
   })
+})
 
+describe('hasBalanceDashboardAccess', () => {
+  it.each(['admin', 'moderator', 'user'])('allows the %s role to view balances', async (role) => {
+    const lookup = makeSupabaseRoleLookup({ data: { role }, error: null })
+
+    await expect(hasBalanceDashboardAccess(lookup.client, 'user-1')).resolves.toBe(true)
+  })
+
+  it('denies missing roles and role lookup errors', async () => {
+    const missingRole = makeSupabaseRoleLookup({ data: null, error: null })
+    const failedLookup = makeSupabaseRoleLookup({ data: null, error: new Error('query failed') })
+
+    await expect(hasBalanceDashboardAccess(missingRole.client, 'user-1')).resolves.toBe(false)
+    await expect(hasBalanceDashboardAccess(failedLookup.client, 'user-1')).resolves.toBe(false)
+  })
+})
+
+describe('transaction access', () => {
   it.each(['admin', 'user'])('allows the %s role to create transactions', async (role) => {
     const lookup = makeSupabaseRoleLookup({ data: { role }, error: null })
 

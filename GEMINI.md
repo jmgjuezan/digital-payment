@@ -88,11 +88,11 @@ $$\text{Computed Balance} = \text{Recorded Balance} - \text{Subsequent Cash-in/L
 
 The system defines three roles via the `user_roles` table:
 
-| Role | Balances Access (`/balances`, `/balances/new`) | Transaction Creation (`/transactions/new`) | Transaction Editing (`/dashboard/transactions/[id]/edit`) | View Activity |
-|---|---|---|---|---|
-| **`admin`** | Full access (View & Create) | Full access | Can edit **any** transaction | All |
-| **`moderator`** | Full access (View & Create) | Denied | Can only edit **their own** transactions | All |
-| **`user`** | Denied | Allowed | Can only edit **their own** transactions | All |
+| Role | Balances dashboard (`/balances`) | Add balance (`/balances/new`) | Transaction Creation (`/transactions/new`) | Transaction Editing (`/dashboard/transactions/[id]/edit`) | View Activity |
+|---|---|---|---|---|---|
+| **`admin`** | View | Allowed | Full access | Can edit **any** transaction | All |
+| **`moderator`** | View | Allowed | Denied | Can only edit **their own** transactions | All |
+| **`user`** | View | Denied | Allowed | Can only edit **their own** transactions | All |
 
 - **Security Enforcement**: Authorization is enforced both in React Server Actions (application layer) and Postgres Row Level Security policies (database layer).
 

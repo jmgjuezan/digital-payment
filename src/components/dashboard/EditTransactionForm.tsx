@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { updatePayment } from '@/app/dashboard/actions'
 import type { Payment } from '@/components/dashboard/DashboardTransactions'
@@ -18,6 +18,8 @@ export default function EditTransactionForm({
 }) {
   const router = useRouter()
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const savingDialogRef = useRef<HTMLDialogElement>(null)
   const [paymentType, setPaymentType] = useState(payment.type)
   const [paymentTypeQuery, setPaymentTypeQuery] = useState(payment.type)
   const [paymentTypeMenuOpen, setPaymentTypeMenuOpen] = useState(false)
@@ -74,15 +76,25 @@ export default function EditTransactionForm({
     }
   }
 
+  useEffect(() => {
+    const dialog = savingDialogRef.current
+    if (!dialog) return
+
+    if (pending && !dialog.open) dialog.showModal()
+    if (!pending && dialog.open) dialog.close()
+  }, [pending])
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     setError('')
+    setPending(true)
 
     try {
       const result = await updatePayment(payment.id, formData, returnDate)
       if (result.error) {
         setError(result.error)
+        setPending(false)
         return
       }
 
@@ -90,12 +102,14 @@ export default function EditTransactionForm({
       router.refresh()
     } catch {
       setError('Could not update the transaction. Try again.')
+      setPending(false)
     }
   }
 
   return (
-    <form id='edit-transaction-form' className='new-transaction-form' onSubmit={(event) => void handleSubmit(event)}>
-      <div className='form-field'>
+    <>
+      <form id='edit-transaction-form' className='new-transaction-form' onSubmit={(event) => void handleSubmit(event)}>
+        <div className='form-field'>
         <label htmlFor='edit-type'>Payment type <span aria-hidden='true'>*</span></label>
         <div className='payment-type-combobox'>
           <input
@@ -234,5 +248,16 @@ export default function EditTransactionForm({
       </div>
       {error && <p className='transaction-form-error' role='alert'>{error}</p>}
     </form>
+    <dialog
+      ref={savingDialogRef}
+      className='form-saving-dialog'
+      aria-labelledby='transaction-saving-title'
+      onCancel={(event) => event.preventDefault()}
+    >
+      <span className='auth-loading-spinner' aria-hidden='true' />
+      <h2 id='transaction-saving-title'>Saving transaction</h2>
+      <p role='status'>Please wait while the transaction is saved.</p>
+    </dialog>
+    </>
   )
 }

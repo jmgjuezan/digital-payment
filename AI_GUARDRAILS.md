@@ -42,13 +42,13 @@ This document establishes the official AI Guardrails for the **Digital Payment**
 ### 3.2 Role-Based Access Control (RBAC) Matrix
 The application defines three roles in `public.user_roles`:
 
-| Role | Balances Access (`/balances`, `/balances/new`) | Create Transaction (`/transactions/new`) | Edit Transaction (`.../[id]/edit`) | View Activity |
-|---|---|---|---|---|
-| **`admin`** | Full access (View & Create) | Full access | Can edit **any** transaction | All |
-| **`moderator`** | Full access (View & Create) | Denied | Can edit **any** transaction | All |
-| **`user`** | Denied | Allowed | Denied | All |
+| Role | Balances dashboard (`/balances`) | Add balance (`/balances/new`) | Create Transaction (`/transactions/new`) | Edit Transaction (`.../[id]/edit`) | View Activity |
+|---|---|---|---|---|---|
+| **`admin`** | View | Allowed | Full access | Can edit **any** transaction | All |
+| **`moderator`** | View | Allowed | Denied | Can edit **any** transaction | All |
+| **`user`** | View | Denied | Allowed | Denied | All |
 
-- **Verification Helper**: Use `hasBalanceManagementAccess(supabase, user.id)` to check for admin or moderator status.
+- **Verification Helpers**: Use `hasBalanceDashboardAccess(supabase, user.id)` for dashboard reads and `hasBalanceManagementAccess(supabase, user.id)` to check permission to add balances.
 - **Resource Authorization**:
   - `admin` and `moderator` have permission to edit any transaction.
   - `user` cannot edit transactions.

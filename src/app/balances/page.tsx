@@ -7,7 +7,7 @@ import { LogOut } from 'lucide-react'
 import BalanceRecords, { type Balance } from '@/components/balances/BalanceRecords'
 import BalancesDashboardSkeleton from '@/components/balances/BalancesDashboardSkeleton'
 import AppActionFooter from '@/components/layout/AppActionFooter'
-import { hasBalanceManagementAccess } from '@/lib/balance-access'
+import { getUserRole } from '@/lib/balance-access'
 import { getServerTime, getTodayInPaymentTimeZone } from '@/lib/server-time'
 
 export const metadata: Metadata = {
@@ -78,7 +78,9 @@ export default async function BalancesPage({
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  if (!await hasBalanceManagementAccess(supabase, user.id)) redirect('/dashboard')
+  const role = await getUserRole(supabase, user.id)
+  if (!role) redirect('/dashboard')
+  const canManageBalances = role === 'admin' || role === 'moderator'
   const today = getTodayInPaymentTimeZone(await getServerTime(supabase))
 
   const { date: requestedDate } = await searchParams
@@ -124,7 +126,7 @@ export default async function BalancesPage({
           <BalancesDashboardData dataPromise={dataPromise} selectedDate={selectedDate} today={today} />
         </Suspense>
       </section>
-      <AppActionFooter current='balances' canManageBalances selectedDate={selectedDate} today={today} />
+      <AppActionFooter current='balances' canManageBalances={canManageBalances} selectedDate={selectedDate} today={today} />
     </main>
   )
 }

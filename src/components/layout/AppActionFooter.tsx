@@ -40,6 +40,7 @@ export default function AppActionFooter({
   current,
   userKey,
   canManageBalances = false,
+  canViewBalances = canManageBalances,
   canAddTransactions = false,
   selectedDate,
   today,
@@ -47,6 +48,7 @@ export default function AppActionFooter({
   current: 'transactions' | 'balances'
   userKey?: string
   canManageBalances?: boolean
+  canViewBalances?: boolean
   canAddTransactions?: boolean
   selectedDate?: string
   today?: string
@@ -129,7 +131,7 @@ export default function AppActionFooter({
               <span>Add balance</span>
             </Link>
           )}
-          {current === 'transactions' && canManageBalances && (
+          {current === 'transactions' && canViewBalances && (
             <a
               className='set-balance-button'
               href={currentDate ? `/balances?date=${encodeURIComponent(currentDate)}` : '/balances'}

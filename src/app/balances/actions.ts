@@ -3,7 +3,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { hasBalanceManagementAccess } from '@/lib/balance-access'
+import { hasBalanceDashboardAccess } from '@/lib/balance-access'
 import { getServerTime, getTodayInPaymentTimeZone } from '@/lib/server-time'
 
 export async function getBalancesForDate(date: string) {
@@ -35,7 +35,7 @@ export async function getBalancesForDate(date: string) {
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  if (!await hasBalanceManagementAccess(supabase, user.id)) redirect('/dashboard')
+  if (!await hasBalanceDashboardAccess(supabase, user.id)) redirect('/dashboard')
 
   let today: string
   try {

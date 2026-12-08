@@ -206,4 +206,15 @@ describe('SetBalanceForm Component', () => {
     expect(typeof submitFn).toBe('function')
     expect(pendingArg).toBe(false)
   })
+
+  it('renders the saving dialog modal structure', () => {
+    render(<SetBalanceForm onActionChange={vi.fn()} />)
+
+    const dialog = screen.getByRole('dialog', { hidden: true })
+    expect(dialog).toBeInTheDocument()
+    expect(dialog).toHaveClass('form-saving-dialog')
+    expect(dialog).not.toHaveAttribute('open')
+    expect(screen.getByRole('heading', { name: 'Saving balance', hidden: true })).toBeInTheDocument()
+    expect(screen.getByText('Please wait while the balance is saved.', { selector: 'dialog p' })).toBeInTheDocument()
+  })
 })

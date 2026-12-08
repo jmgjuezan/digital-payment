@@ -86,11 +86,11 @@ Transactions and balances are linked to physical devices:
 
 Roles are defined in the `user_roles` table:
 
-| Role | Balances Access (`/balances`, `/balances/new`) | Create Transaction (`/transactions/new`) | Edit Transaction (`.../[id]/edit`) | View Activity |
-|---|---|---|---|---|
-| **`admin`** | Full access | Full access | Can edit **any** transaction | All |
-| **`moderator`** | Full access | Denied | Can only edit **their own** transactions | All |
-| **`user`** | Denied | Allowed | Can only edit **their own** transactions | All |
+| Role | Balances dashboard (`/balances`) | Add balance (`/balances/new`) | Create Transaction (`/transactions/new`) | Edit Transaction (`.../[id]/edit`) | View Activity |
+|---|---|---|---|---|---|
+| **`admin`** | View | Allowed | Full access | Can edit **any** transaction | All |
+| **`moderator`** | View | Allowed | Denied | Can only edit **their own** transactions | All |
+| **`user`** | View | Denied | Allowed | Can only edit **their own** transactions | All |
 
 ---
 

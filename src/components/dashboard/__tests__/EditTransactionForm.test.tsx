@@ -114,4 +114,32 @@ describe('EditTransactionForm', () => {
       expect(mockRouterPush).toHaveBeenCalledWith('/dashboard?date=2026-11-01')
     })
   })
+
+  it('shows the saving dialog modal while updating and closes on error', async () => {
+    let resolveUpdate!: (val: { error: string }) => void
+    const updatePromise = new Promise<{ error: string }>((resolve) => {
+      resolveUpdate = resolve
+    })
+    vi.mocked(updatePayment).mockReturnValue(updatePromise as unknown as ReturnType<typeof updatePayment>)
+
+    render(<EditTransactionForm payment={payment} />)
+
+    const dialog = screen.getByRole('dialog', { hidden: true })
+    expect(dialog).not.toHaveAttribute('open')
+
+    fireEvent.submit(screen.getByRole('combobox', { name: /payment type/i }).closest('form')!)
+
+    // Dialog should now be open
+    expect(dialog).toHaveAttribute('open')
+    expect(screen.getByRole('heading', { name: 'Saving transaction' })).toBeInTheDocument()
+    expect(screen.getByText('Please wait while the transaction is saved.')).toBeInTheDocument()
+
+    // Resolve with an error
+    resolveUpdate({ error: 'Update failed' })
+
+    await waitFor(() => {
+      expect(dialog).not.toHaveAttribute('open')
+      expect(screen.getByRole('alert')).toHaveTextContent('Update failed')
+    })
+  })
 })
