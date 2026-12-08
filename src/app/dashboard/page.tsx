@@ -110,11 +110,13 @@ export default async function DashboardPage({
   const selectedDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate <= today
     ? requestedDate
     : today
+  let transactionQuery = supabase
+    .from('payments')
+    .select(transactionFields)
+    .eq('date', selectedDate)
+  if (role === 'user') transactionQuery = transactionQuery.eq('created_by', user.id)
   const dataPromise: Promise<DashboardData> = Promise.resolve(
-    supabase
-      .from('payments')
-      .select(transactionFields)
-      .eq('date', selectedDate)
+    transactionQuery
       .order('time', { ascending: false })
       .then(async ({ data, error }) => ({
         transactions: await resolvePaymentCreatorEmails(supabase, (data ?? []) as unknown as Payment[]),

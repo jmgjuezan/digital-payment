@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DashboardPage from '@/app/dashboard/page'
 
-const { mockGetUser, mockRoleQuery, mockSelect, mockOrder } = vi.hoisted(() => ({
+const { mockGetUser, mockRoleQuery, mockSelect, mockQueryEq, mockOrder } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockRoleQuery: vi.fn(),
   mockSelect: vi.fn(),
+  mockQueryEq: vi.fn(),
   mockOrder: vi.fn(),
 }))
 
@@ -32,7 +33,8 @@ describe('DashboardPage', () => {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'publishable-key'
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1', email: 'test@example.com' } } })
     mockRoleQuery.mockResolvedValue({ data: { role: 'admin' }, error: null })
-    mockSelect.mockReturnValue({ eq: () => ({ order: mockOrder }) })
+    mockSelect.mockReturnValue({ eq: mockQueryEq })
+    mockQueryEq.mockReturnValue({ eq: mockQueryEq, order: mockOrder })
     mockOrder.mockResolvedValue({ data: [], error: null })
   })
 
@@ -70,12 +72,13 @@ describe('DashboardPage', () => {
   })
 
   it('does not grant balance access to the user role', async () => {
-    mockRoleQuery.mockResolvedValue({ data: { role: 'user' }, error: null })
+    mockRoleQuery.mockResolvedValue({ data: { role: 'user', email: 'account@example.com' }, error: null })
     const page = await DashboardPage({ searchParams: Promise.resolve({}) })
 
     expect(page.props.children.props.canManageBalances).toBe(false)
     expect(page.props.children.props.canAddTransactions).toBe(true)
     expect(mockSelect).toHaveBeenCalledWith(expect.not.stringContaining('created_by'))
+    expect(mockQueryEq).toHaveBeenCalledWith('created_by', 'user-1')
   })
 
   it('does not grant transaction creation to moderators', async () => {

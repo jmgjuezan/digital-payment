@@ -44,9 +44,7 @@ describe('Dashboard Server Actions', () => {
       eq: mockEq,
     })
     mockRoleQuery.mockResolvedValue({ data: { role: 'admin' }, error: null })
-    mockEq.mockReturnValue({
-      order: mockOrder,
-    })
+    mockEq.mockReturnValue({ eq: mockEq, order: mockOrder })
   })
 
   describe('checkTodayBalance', () => {
@@ -120,14 +118,15 @@ describe('Dashboard Server Actions', () => {
       expect(mockSelect).toHaveBeenCalledWith(expect.stringContaining('created_by'))
     })
 
-    it('does not request creator IDs for users', async () => {
+    it('filters normal users by their creator ID', async () => {
       mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
-      mockRoleQuery.mockResolvedValue({ data: { role: 'user' }, error: null })
+      mockRoleQuery.mockResolvedValue({ data: { role: 'user', email: 'account@example.com' }, error: null })
       mockOrder.mockResolvedValue({ data: [], error: null })
 
       await getTransactionsForDate('2026-10-31')
 
       expect(mockSelect).toHaveBeenCalledWith(expect.not.stringContaining('created_by'))
+      expect(mockEq).toHaveBeenCalledWith('created_by', 'u1')
     })
 
     it('returns empty transactions and an error when the query fails', async () => {

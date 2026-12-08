@@ -215,11 +215,14 @@ export async function getTransactionsForDate(date: string) {
     ? 'id, created_at, created_by, type, tran_id, date, time, charge, amount, device, note'
     : 'id, created_at, type, tran_id, date, time, charge, amount, device, note'
 
-  const { data, error } = await supabase
+  let transactionQuery = supabase
     .from('payments')
     .select(transactionFields)
     .eq('date', date)
-    .order('time', { ascending: false })
+  if (role === 'user') {
+    transactionQuery = transactionQuery.eq('created_by', user.id)
+  }
+  const { data, error } = await transactionQuery.order('time', { ascending: false })
 
   return {
     transactions: await resolvePaymentCreatorEmails(supabase, (data ?? []) as unknown as DashboardTransaction[]),
