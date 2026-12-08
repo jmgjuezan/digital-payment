@@ -3,9 +3,9 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { getUserRole, hasBalanceManagementAccess, resolvePaymentCreatorEmails } from '@/lib/balance-access'
+import { getUserRole, resolvePaymentCreatorEmails } from '@/lib/balance-access'
 import { paymentTypeOptions } from '@/lib/payment-options'
-import { getServerTime, getTodayInPaymentTimeZone } from '@/lib/server-time'
+import { getServerTime, getTodayInPaymentTimeZone, getYesterdayInPaymentTimeZone } from '@/lib/server-time'
 
 export type UpdatePaymentState = {
   error?: string
@@ -83,24 +83,35 @@ export async function updatePayment(paymentId: number, formData: FormData, retur
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  const role = await getUserRole(supabase, user.id)
+  if (role !== 'admin' && role !== 'moderator') {
+    return { error: 'You do not have permission to edit transactions.' }
+  }
+
   let today: string
+  let yesterday: string
   try {
-    today = getTodayInPaymentTimeZone(await getServerTime(supabase))
+    const serverTime = await getServerTime(supabase)
+    today = getTodayInPaymentTimeZone(serverTime)
+    yesterday = getYesterdayInPaymentTimeZone(serverTime)
   } catch {
     return { error: 'Could not verify the current time. Please try again.' }
   }
   if (paymentDate > today) return { error: 'Enter a valid transaction date.' }
-  if (!await hasBalanceManagementAccess(supabase, user.id)) {
-    return { error: 'You do not have permission to edit transactions.' }
+  if (role === 'moderator' && paymentDate < yesterday) {
+    return { error: 'Moderators can only edit transactions from today or yesterday.' }
   }
 
   const { data: payment } = await supabase
     .from('payments')
-    .select('created_by')
+    .select('created_by, date')
     .eq('id', paymentId)
     .single()
 
   if (!payment) return { error: 'Transaction not found.' }
+  if (role === 'moderator' && (payment.date < yesterday || payment.date > today)) {
+    return { error: 'Moderators can only edit transactions from today or yesterday.' }
+  }
 
   const { error } = await supabase
     .from('payments')

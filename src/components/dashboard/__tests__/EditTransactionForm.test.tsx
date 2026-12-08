@@ -49,6 +49,13 @@ describe('EditTransactionForm', () => {
     expect(screen.getByText('Transaction ID').parentElement).toHaveTextContent('*')
   })
 
+  it('limits moderator edit dates to yesterday through today', () => {
+    render(<EditTransactionForm payment={payment} minimumDate='2026-11-01' today='2026-11-02' />)
+
+    expect(screen.getByLabelText(/Payment date/)).toHaveAttribute('min', '2026-11-01')
+    expect(screen.getByLabelText(/Payment date/)).toHaveAttribute('max', '2026-11-02')
+  })
+
   it('uses the same placeholders as Add transaction', () => {
     render(<EditTransactionForm payment={payment} />)
 

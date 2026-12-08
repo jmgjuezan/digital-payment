@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import DashboardTransactions, { type Payment } from '@/components/dashboard/DashboardTransactions'
 import DashboardTransactionsSkeleton from '@/components/dashboard/DashboardTransactionsSkeleton'
 import { getUserRole, resolvePaymentCreatorEmails } from '@/lib/balance-access'
-import { getServerTime, getTodayInPaymentTimeZone } from '@/lib/server-time'
+import { getServerTime, getTodayInPaymentTimeZone, getYesterdayInPaymentTimeZone } from '@/lib/server-time'
 
 const timeZone = 'Asia/Manila'
 
@@ -24,15 +24,19 @@ async function DashboardTransactionsData({
   selectedDate,
   userEmail,
   canManageBalances,
+  canEditAnyTransactions,
   canAddTransactions,
   today,
+  yesterday,
 }: {
   dataPromise: Promise<DashboardData>
   selectedDate: string
   userEmail: string
   canManageBalances: boolean
+  canEditAnyTransactions: boolean
   canAddTransactions: boolean
   today: string
+  yesterday: string
 }) {
   const { transactions, hasError } = await dataPromise
 
@@ -44,8 +48,10 @@ async function DashboardTransactionsData({
       selectedDate={selectedDate}
       userEmail={userEmail}
       canManageBalances={canManageBalances}
+      canEditAnyTransactions={canEditAnyTransactions}
       canAddTransactions={canAddTransactions}
       today={today}
+      yesterday={yesterday}
     />
   )
 }
@@ -89,9 +95,12 @@ export default async function DashboardPage({
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  const today = getTodayInPaymentTimeZone(await getServerTime(supabase))
+  const serverTime = await getServerTime(supabase)
+  const today = getTodayInPaymentTimeZone(serverTime)
+  const yesterday = getYesterdayInPaymentTimeZone(serverTime)
   const role = await getUserRole(supabase, user.id)
   const canManageBalances = role === 'admin' || role === 'moderator'
+  const canEditAnyTransactions = role === 'admin'
   const canAddTransactions = role === 'admin' || role === 'user'
   const transactionFields = canManageBalances
     ? 'id, created_at, created_by, type, tran_id, date, time, charge, amount, device, note'
@@ -120,8 +129,10 @@ export default async function DashboardPage({
         selectedDate={selectedDate}
         userEmail={user.email ?? ''}
         canManageBalances={canManageBalances}
+        canEditAnyTransactions={canEditAnyTransactions}
         canAddTransactions={canAddTransactions}
         today={today}
+        yesterday={yesterday}
       />
     </Suspense>
   )

@@ -9,6 +9,7 @@ This application was built from scratch entirely with AI.
 - Email-and-password sign-in and password recovery through Supabase Auth (account creation is not offered in the app)
 - Protected dashboard and transaction-entry routes
 - Transaction and balance dashboards with date selection limited to today or earlier
+- Admins can update transactions of any date; moderators can update only today's or yesterday's transactions (Asia/Manila)
 - Asynchronous dashboard date changes with loading skeletons while records are fetched
 - Transaction filters, sorting, and table/card views
 - Payment summary by type with amount and charge totals, plus a consolidated total calculated as cash-in and load + charges − cash-out

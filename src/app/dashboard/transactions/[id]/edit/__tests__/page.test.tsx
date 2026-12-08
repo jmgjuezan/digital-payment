@@ -29,7 +29,7 @@ vi.mock('@supabase/ssr', () => ({
 }))
 
 vi.mock('@/components/dashboard/EditTransactionForm', () => ({
-  default: (props: { payment: { id: number; type: string; date: string; time: string } }) => {
+  default: (props: { payment: { id: number; type: string; date: string; time: string }; minimumDate?: string }) => {
     mockEditForm(props)
     return <div data-testid='edit-form' data-id={props.payment.id} data-type={props.payment.type} />
   },
@@ -47,7 +47,7 @@ describe('EditTransactionPage', () => {
         id: 21,
         type: 'GCash Cash-in',
         tran_id: '1234',
-        date: '2026-11-02',
+        date: '2026-11-10',
         time: '10:30:00',
         charge: 5,
         amount: 500,
@@ -66,11 +66,38 @@ describe('EditTransactionPage', () => {
     const section = page.props.children[1]
     const editForm = section.props.children[1]
 
-    expect(editForm.props.payment).toMatchObject({ id: 21, date: '2026-11-02', time: '10:30:00' })
+    expect(editForm.props.payment).toMatchObject({ id: 21, date: '2026-11-10', time: '10:30:00' })
     expect(editForm.props.returnDate).toBe('2026-11-01')
+    expect(editForm.props.minimumDate).toBe('2026-11-10')
     expect(page.props.children[0].props.children[0].props.href).toBe('/dashboard?date=2026-11-01')
     expect(page.props.children[2].props.children.props.children[0].props.href).toBe('/dashboard?date=2026-11-01')
     expect(mockPaymentQuery).toHaveBeenCalled()
+  })
+
+  it('redirects moderators away from transactions older than yesterday', async () => {
+    mockPaymentQuery.mockResolvedValue({
+      data: { id: 21, type: 'GCash Cash-in', date: '2026-11-09', time: '10:30:00' },
+      error: null,
+    })
+
+    await expect(EditTransactionPage({ params: Promise.resolve({ id: '21' }), searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_REDIRECT:/dashboard')
+  })
+
+  it('allows admins to edit transactions older than yesterday', async () => {
+    mockRoleQuery.mockResolvedValue({ data: { role: 'admin', email: 'admin@example.com' }, error: null })
+    mockPaymentQuery.mockResolvedValue({
+      data: { id: 21, type: 'GCash Cash-in', date: '2026-11-09', time: '10:30:00' },
+      error: null,
+    })
+
+    const page = await EditTransactionPage({
+      params: Promise.resolve({ id: '21' }),
+      searchParams: Promise.resolve({}),
+    })
+    const editForm = page.props.children[1].props.children[1]
+
+    expect(editForm.props.minimumDate).toBeUndefined()
+    expect(editForm.props.payment.date).toBe('2026-11-09')
   })
 
   it('redirects users to the dashboard', async () => {

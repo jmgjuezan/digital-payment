@@ -45,12 +45,13 @@ The application defines three roles in `public.user_roles`:
 | Role | Balances dashboard (`/balances`) | Add balance (`/balances/new`) | Create Transaction (`/transactions/new`) | Edit Transaction (`.../[id]/edit`) | View Activity |
 |---|---|---|---|---|---|
 | **`admin`** | View | Allowed | Full access | Can edit **any** transaction | All |
-| **`moderator`** | View | Allowed | Denied | Can edit **any** transaction | All |
+| **`moderator`** | View | Allowed | Denied | Can edit transactions dated **today or yesterday** (Asia/Manila) | All |
 | **`user`** | View | Denied | Allowed | Denied | All |
 
 - **Verification Helpers**: Use `hasBalanceDashboardAccess(supabase, user.id)` for dashboard reads and `hasBalanceManagementAccess(supabase, user.id)` to check permission to add balances.
 - **Resource Authorization**:
-  - `admin` and `moderator` have permission to edit any transaction.
+  - `admin` can edit any transaction.
+  - `moderator` can edit transactions dated today or yesterday, based on the database server's Manila date.
   - `user` cannot edit transactions.
 - **Multi-Layer Enforcement**: Enforce permissions in Server Actions (application layer) AND PostgreSQL RLS policies (database layer).
 

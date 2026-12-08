@@ -151,8 +151,10 @@ export default function DashboardTransactions({
   selectedDate: initialSelectedDate,
   userEmail,
   canManageBalances = false,
+  canEditAnyTransactions = false,
   canAddTransactions = false,
   today: serverToday,
+  yesterday: serverYesterday,
 }: {
   transactions: Payment[]
   hasError: boolean
@@ -160,8 +162,10 @@ export default function DashboardTransactions({
   selectedDate: string
   userEmail: string
   canManageBalances?: boolean
+  canEditAnyTransactions?: boolean
   canAddTransactions?: boolean
   today?: string
+  yesterday?: string
 }) {
   const tableFields = canManageBalances
     ? paymentFields.flatMap((field) => field.value === 'created_at' ? [creatorField, field] : [field])
@@ -181,6 +185,11 @@ export default function DashboardTransactions({
   const summaryDialogRef = useRef<HTMLDialogElement>(null)
   const dateRequestId = useRef(0)
   const today = serverToday ?? initialSelectedDate
+  const yesterday = serverYesterday ?? ''
+  const canEditPayment = (payment: Payment) => canManageBalances
+    && (canEditAnyTransactions || payment.date === today || payment.date === yesterday)
+  const canShowEditActions = canManageBalances
+    && (canEditAnyTransactions || transactions.some(canEditPayment))
 
   useEffect(() => {
     if (!isSummaryDialogOpen) return
@@ -574,7 +583,7 @@ export default function DashboardTransactions({
               <thead>
                 <tr>
                   {tableFields.map((field) => <th key={field.value} scope='col'>{field.label}</th>)}
-                  {canManageBalances && <th scope='col'>Actions</th>}
+                  {canShowEditActions && <th scope='col'>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -585,16 +594,18 @@ export default function DashboardTransactions({
                         {displayValue(field.value, payment, timeZone)}
                       </td>
                     ))}
-                    {canManageBalances && (
+                    {canShowEditActions && (
                       <td>
-                        <Link
-                          className='icon-control'
-                          href={`/dashboard/transactions/${payment.id}/edit?date=${encodeURIComponent(selectedDate)}`}
-                          aria-label={`Edit transaction ${payment.tran_id || payment.id}`}
-                          title='Edit transaction'
-                        >
-                          <Pencil size={16} aria-hidden='true' />
-                        </Link>
+                        {canEditPayment(payment) && (
+                          <Link
+                            className='icon-control'
+                            href={`/dashboard/transactions/${payment.id}/edit?date=${encodeURIComponent(selectedDate)}`}
+                            aria-label={`Edit transaction ${payment.tran_id || payment.id}`}
+                            title='Edit transaction'
+                          >
+                            <Pencil size={16} aria-hidden='true' />
+                          </Link>
+                        )}
                       </td>
                     )}
                   </tr>

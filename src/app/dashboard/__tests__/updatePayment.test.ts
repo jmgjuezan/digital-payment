@@ -66,14 +66,14 @@ describe('updatePayment action', () => {
     mockRoleQuery.mockResolvedValue({ data: { role: 'admin' }, error: null })
     mockPaymentSelect.mockReturnValue({ eq: mockPaymentEq })
     mockPaymentEq.mockReturnValue({ single: mockPaymentSingle })
-    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'editor-1' }, error: null })
+    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'editor-1', date: '2026-11-14' }, error: null })
     mockUpdate.mockReturnValue({ eq: mockUpdateEq })
     mockUpdateEq.mockResolvedValue({ error: null })
   })
 
   it.each(['admin', 'moderator'])('updates a transaction for the %s role when they own it', async (role) => {
     mockRoleQuery.mockResolvedValue({ data: { role }, error: null })
-    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'editor-1' }, error: null })
+    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'editor-1', date: '2026-11-14' }, error: null })
 
     await expect(updatePayment(42, getValidPaymentForm(), '2026-11-01')).resolves.toEqual({
       success: true,
@@ -92,26 +92,45 @@ describe('updatePayment action', () => {
     expect(mockUpdateEq).toHaveBeenCalledWith('id', 42)
   })
 
-  it('allows admin to edit any transaction regardless of creator', async () => {
+  it('allows admin to edit any transaction regardless of creator or age', async () => {
     mockRoleQuery.mockResolvedValue({ data: { role: 'admin' }, error: null })
-    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'other-user' }, error: null })
+    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'other-user', date: '2026-10-31' }, error: null })
 
-    await expect(updatePayment(42, getValidPaymentForm())).resolves.toEqual({
+    await expect(updatePayment(42, getValidPaymentForm({ date: '2026-10-31' }))).resolves.toEqual({
       success: true,
       redirectTo: '/dashboard',
     })
     expect(mockUpdate).toHaveBeenCalled()
   })
 
-  it('allows moderator to edit any transaction regardless of creator', async () => {
+  it('allows moderators to edit yesterday transactions regardless of creator', async () => {
     mockRoleQuery.mockResolvedValue({ data: { role: 'moderator' }, error: null })
-    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'other-user' }, error: null })
+    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'other-user', date: '2026-11-13' }, error: null })
 
-    await expect(updatePayment(42, getValidPaymentForm())).resolves.toEqual({
+    await expect(updatePayment(42, getValidPaymentForm({ date: '2026-11-13' }))).resolves.toEqual({
       success: true,
       redirectTo: '/dashboard',
     })
     expect(mockUpdate).toHaveBeenCalled()
+  })
+
+  it('rejects moderators from editing transactions older than yesterday', async () => {
+    mockRoleQuery.mockResolvedValue({ data: { role: 'moderator' }, error: null })
+    mockPaymentSingle.mockResolvedValue({ data: { created_by: 'other-user', date: '2026-11-12' }, error: null })
+
+    await expect(updatePayment(42, getValidPaymentForm())).resolves.toEqual({
+      error: 'Moderators can only edit transactions from today or yesterday.',
+    })
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it('rejects moderators from moving an eligible transaction to an older date', async () => {
+    mockRoleQuery.mockResolvedValue({ data: { role: 'moderator' }, error: null })
+
+    await expect(updatePayment(42, getValidPaymentForm({ date: '2026-11-12' }))).resolves.toEqual({
+      error: 'Moderators can only edit transactions from today or yesterday.',
+    })
+    expect(mockUpdate).not.toHaveBeenCalled()
   })
 
   it('rejects users without edit permission without updating', async () => {

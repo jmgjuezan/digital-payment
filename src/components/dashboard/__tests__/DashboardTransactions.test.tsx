@@ -68,10 +68,36 @@ describe('DashboardTransactions Component', () => {
         selectedDate='2026-10-31'
         userEmail='admin@example.com'
         canManageBalances
+        canEditAnyTransactions
       />
     )
 
     expect(screen.getByRole('link', { name: 'Edit transaction TX100' })).toHaveAttribute('href', '/dashboard/transactions/1/edit?date=2026-10-31')
+  })
+
+  it('lets moderators edit only transactions dated today or yesterday', () => {
+    const datedPayments = [
+      { ...mockPayments[0], date: '2026-11-14' },
+      { ...mockPayments[1], date: '2026-11-13' },
+      { ...mockPayments[0], id: 3, tran_id: 'TXOLD', date: '2026-11-12' },
+    ]
+
+    render(
+      <DashboardTransactions
+        transactions={datedPayments}
+        hasError={false}
+        timeZone='Asia/Manila'
+        selectedDate='2026-11-14'
+        userEmail='moderator@example.com'
+        canManageBalances
+        today='2026-11-14'
+        yesterday='2026-11-13'
+      />
+    )
+
+    expect(screen.getByRole('link', { name: 'Edit transaction TX100' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Edit transaction TX200' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit transaction TXOLD' })).not.toBeInTheDocument()
   })
 
   it('does not show edit controls to standard users', () => {

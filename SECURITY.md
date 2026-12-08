@@ -12,7 +12,7 @@ This document outlines the security standards and practices for the Digital Paym
 ### Role-Based Access Control (RBAC)
 The application uses three user roles:
 - **admin**: Full access to all features including editing any transaction
-- **moderator**: Can manage balances and view/edit transactions
+- **moderator**: Can manage balances, view transactions, and edit only transactions dated today or yesterday in `Asia/Manila`
 - **user**: Can create transactions and view the balances dashboard, but cannot add balances
 
 **Implementation Rules:**
@@ -23,7 +23,8 @@ The application uses three user roles:
 ### Resource-Level Authorization
 For operations that modify specific resources (e.g., editing a payment):
 1. Fetch the resource first to verify it exists
-2. Allow admins and moderators to modify any resource
+2. Allow admins to modify any transaction; restrict moderators to transactions dated today or yesterday in `Asia/Manila`
+3. Use the database server's Manila date for the moderator edit window
 
 **Example:**
 ```typescript

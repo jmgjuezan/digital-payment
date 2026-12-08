@@ -11,10 +11,12 @@ export default function EditTransactionForm({
   payment,
   returnDate,
   today = payment.date,
+  minimumDate,
 }: {
   payment: Payment
   returnDate?: string
   today?: string
+  minimumDate?: string
 }) {
   const router = useRouter()
   const [error, setError] = useState('')
@@ -199,7 +201,7 @@ export default function EditTransactionForm({
       </div>
       <div className='form-field'>
         <label htmlFor='edit-date'>Payment date <span aria-hidden='true'>*</span></label>
-        <input id='edit-date' name='date' type='date' max={today} defaultValue={payment.date} required />
+        <input id='edit-date' name='date' type='date' min={minimumDate} max={today} defaultValue={payment.date} required />
       </div>
       <div className='form-field'>
         <label htmlFor='edit-time'>Payment time <span aria-hidden='true'>*</span></label>

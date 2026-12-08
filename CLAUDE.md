@@ -89,8 +89,8 @@ Roles are defined in the `user_roles` table:
 | Role | Balances dashboard (`/balances`) | Add balance (`/balances/new`) | Create Transaction (`/transactions/new`) | Edit Transaction (`.../[id]/edit`) | View Activity |
 |---|---|---|---|---|---|
 | **`admin`** | View | Allowed | Full access | Can edit **any** transaction | All |
-| **`moderator`** | View | Allowed | Denied | Can only edit **their own** transactions | All |
-| **`user`** | View | Denied | Allowed | Can only edit **their own** transactions | All |
+| **`moderator`** | View | Allowed | Denied | Can edit transactions dated **today or yesterday** (Asia/Manila) | All |
+| **`user`** | View | Denied | Allowed | Denied | All |
 
 ---
 

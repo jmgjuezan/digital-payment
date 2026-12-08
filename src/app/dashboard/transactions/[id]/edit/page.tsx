@@ -5,8 +5,8 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import EditTransactionForm from '@/components/dashboard/EditTransactionForm'
 import type { Payment } from '@/components/dashboard/DashboardTransactions'
-import { hasBalanceManagementAccess } from '@/lib/balance-access'
-import { getServerTime, getTodayInPaymentTimeZone } from '@/lib/server-time'
+import { getUserRole } from '@/lib/balance-access'
+import { getServerTime, getTodayInPaymentTimeZone, getYesterdayInPaymentTimeZone } from '@/lib/server-time'
 
 export const metadata: Metadata = {
   title: 'Edit transaction | Digital Payment',
@@ -46,8 +46,12 @@ export default async function EditTransactionPage({
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  if (!await hasBalanceManagementAccess(supabase, user.id)) redirect('/dashboard')
-  const today = getTodayInPaymentTimeZone(await getServerTime(supabase))
+  const role = await getUserRole(supabase, user.id)
+  if (role !== 'admin' && role !== 'moderator') redirect('/dashboard')
+  const isAdmin = role === 'admin'
+  const serverTime = await getServerTime(supabase)
+  const today = getTodayInPaymentTimeZone(serverTime)
+  const yesterday = getYesterdayInPaymentTimeZone(serverTime)
   const returnDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate <= today
     ? requestedDate
     : undefined
@@ -61,6 +65,7 @@ export default async function EditTransactionPage({
   if (error || !data) redirect('/dashboard')
 
   const payment = data as unknown as Payment
+  if (!isAdmin && (payment.date < yesterday || payment.date > today)) redirect('/dashboard')
 
   return (
     <main className='dashboard-shell has-action-footer'>
@@ -88,7 +93,12 @@ export default async function EditTransactionPage({
             <p>{payment.tran_id ? `Transaction ${payment.tran_id}` : `Transaction ${payment.id}`}</p>
           </div>
         </div>
-        <EditTransactionForm payment={payment} returnDate={returnDate} today={today} />
+        <EditTransactionForm
+          payment={payment}
+          returnDate={returnDate}
+          today={today}
+          minimumDate={isAdmin ? undefined : yesterday}
+        />
       </section>
       <nav className='app-action-footer' aria-label='Form actions'>
         <div className='app-action-footer-inner'>
