@@ -29,12 +29,12 @@ For production-build browser performance checks, see [`PERFORMANCE_TESTING.md`](
 3. Run the Docker-backed browser suite from PowerShell:
 
    ```bash
-   powershell -ExecutionPolicy Bypass -File scripts/test-ui.ps1
+   npm run test:automation
    ```
 
-The runner starts and resets local Supabase, creates a temporary test account and seed data, starts Next.js on port 3100, and runs Playwright on desktop Chromium and Pixel 7 emulation. It resets the local database afterward. No `.env.e2e.local` or hosted test account is needed.
+The package script invokes `scripts/test-ui.ps1`. The runner starts and resets local Supabase, creates a temporary test account and seed data, starts Next.js on port 3100, and runs Playwright on desktop Chromium and Pixel 7 emulation. It resets the local database afterward. No `.env.e2e.local` or hosted test account is needed.
 
-The automated suite currently covers sign-in, both dashboard date limits, transaction filtering, the consolidated payment summary and its displayed formula using seeded Supabase data, mobile page overflow, Add balance typeahead selection, and rejection of an unlisted balance type. The suite runs against local Docker Supabase and exercises the real authenticated app and database policies.
+The automated suite currently covers sign-in, both dashboard date limits, transaction filtering, the consolidated payment summary and its displayed formula using seeded Supabase data, mobile page overflow, Add balance typeahead selection, rejection of an unlisted balance type, and fresh server-time validation when saving a transaction while retaining date limits. The suite runs against local Docker Supabase and exercises the real authenticated app and database policies.
 
 ## Browser and viewport coverage
 
@@ -67,6 +67,7 @@ Check that there is no page-level horizontal overflow, sticky headers and footer
 - Search and select a payment type and device using keyboard and pointer input.
 - Verify Transaction ID is required for all payment types except loads.
 - Verify the date picker allows yesterday and today, but not future or older dates.
+- Verify a time later than the page-load time reaches server validation on save, while the date range remains constrained.
 - Submit a valid transaction and verify the saving overlay blocks interaction while saving.
 - Verify an action error closes the overlay and displays the error.
 
@@ -88,11 +89,14 @@ Check that there is no page-level horizontal overflow, sticky headers and footer
 
 ## Other test commands
 
-The mocked unit and component test commands remain:
+Run tests by category, or run the aggregate suite:
 
 ```bash
+npm run test:unit
+npm run test:integration
+npm run test:automation
 npm test
 npm run test:coverage
 ```
 
-These run Vitest tests; they do not launch a real browser. Playwright is run separately with `npx playwright test`.
+`npm run test:unit` and `npm run test:coverage` run Vitest. `npm run test:integration` and `npm run test:automation` need Docker Desktop and reset local Supabase. `npm test` runs all three categories sequentially.

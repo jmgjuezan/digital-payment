@@ -16,10 +16,15 @@ npm run lint -- --fix     # Run ESLint and apply safe auto-fixes
 npm run typecheck         # Typecheck without emitting files (tsc --noEmit)
 
 # Testing
-npm test                  # Run unit tests via Vitest (single pass)
+npm test                  # Run unit, integration, and browser automation tests
+npm run test:unit         # Run unit and component tests via Vitest
+npm run test:integration  # Run integration tests against local Supabase
+npm run test:automation   # Run Playwright tests against local Supabase
 npm run test:watch        # Start Vitest in interactive watch mode
-npm run test:coverage     # Generate coverage report (enforces 80% minimum)
-npx vitest run <file>     # Run a specific test file
+npm run test:coverage     # Generate unit coverage report (enforces 80% minimum)
+npx vitest run <file>     # Run a specific unit test file
+
+# npm test requires Docker Desktop and resets the local Supabase database.
 
 # Production Build
 npm run build             # Build optimized Next.js production bundle

@@ -30,7 +30,6 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
   const [isServerTimeLoaded, setIsServerTimeLoaded] = useState(!isPromise)
   const [today, setToday] = useState(syncToday)
   const [yesterday, setYesterday] = useState(syncYesterday)
-  const [currentPaymentTime, setCurrentPaymentTime] = useState(syncCurrentPaymentTime)
   const [paymentDate, setPaymentDate] = useState(syncToday)
   const [paymentTime, setPaymentTime] = useState(syncCurrentPaymentTime)
   const [amount, setAmount] = useState('')
@@ -67,7 +66,6 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
 
         setToday(resolvedToday)
         setYesterday(resolvedYesterday)
-        setCurrentPaymentTime(resolvedTime)
         setPaymentDate((current) => current || resolvedToday)
         setPaymentTime((current) => current || resolvedTime)
         setIsServerTimeLoaded(true)
@@ -445,9 +443,6 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
                 ? today
                 : selectedDate
             setPaymentDate(nextPaymentDate)
-            if (nextPaymentDate === today && currentPaymentTime && paymentTime > currentPaymentTime) {
-              setPaymentTime(currentPaymentTime)
-            }
           }}
           required
         />
@@ -459,7 +454,6 @@ export default function NewTransactionForm({ initialServerTime }: { initialServe
           name='time'
           type='time'
           tabIndex={5}
-          max={paymentDate === today && currentPaymentTime ? currentPaymentTime : undefined}
           value={paymentTime}
           readOnly={!isServerTimeLoaded}
           onChange={(event) => {

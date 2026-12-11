@@ -56,19 +56,22 @@ describe('NewTransactionForm Component', () => {
 
     const dateInput = screen.getByLabelText(/payment date/i) as HTMLInputElement
     expect(dateInput.type).toBe('date')
+    expect(dateInput).toHaveAttribute('min', '2026-11-09')
+    expect(dateInput).toHaveAttribute('max', '2026-11-10')
 
-    fireEvent.change(dateInput, { target: { value: dateInput.min } })
-    expect(dateInput.value).toBe(dateInput.min)
+    fireEvent.change(dateInput, { target: { value: '2026-11-11' } })
+    expect(dateInput.value).toBe('2026-11-10')
   })
 
-  it('defaults payment time to the current server time and keeps minutes editable', () => {
+  it('defaults payment time to the initial server time without restricting later saves', () => {
     const { unmount } = render(<NewTransactionForm initialServerTime={initialServerTime} />)
 
     try {
       const paymentTime = screen.getByLabelText(/payment time/i) as HTMLInputElement
       expect(paymentTime).toHaveValue('00:47')
-      fireEvent.change(paymentTime, { target: { value: '00:35' } })
-      expect(paymentTime).toHaveValue('00:35')
+      expect(paymentTime).not.toHaveAttribute('max')
+      fireEvent.change(paymentTime, { target: { value: '00:55' } })
+      expect(paymentTime).toHaveValue('00:55')
       fireEvent.focus(paymentTime)
     } finally {
       unmount()

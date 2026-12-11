@@ -1,8 +1,8 @@
-# Unit Testing Guide & Standards
+# Testing Guide & Standards
 
-This document establishes the official standards, patterns, and best practices for writing and executing unit tests in the Digital Payment application.
+This document establishes standards and commands for unit, integration, and browser automation tests in the Digital Payment application.
 
-For authenticated Supabase and end-to-end checks against a dedicated test project, see [`INTEGRATION_TESTING.md`](INTEGRATION_TESTING.md).
+For authenticated Supabase integration checks against the local Docker stack, see [`INTEGRATION_TESTING.md`](INTEGRATION_TESTING.md).
 
 For real-browser automation scope and responsive UI scenarios, see [`UI_AUTOMATION_TESTING.md`](UI_AUTOMATION_TESTING.md).
 
@@ -237,10 +237,15 @@ describe('getTransactionsForDate', () => {
 
 | Command | Action |
 | --- | --- |
-| `npm test` | Run all unit tests once |
-| `npx vitest` | Start Vitest in interactive watch mode during development |
-| `npx vitest run --coverage` | Generate code coverage report |
-| `npx vitest run src/lib/` | Run only utility tests |
+| `npm run test:unit` | Run unit and component tests once with Vitest |
+| `npm run test:integration` | Run integration tests against local Supabase |
+| `npm run test:automation` | Run Playwright browser tests against local Supabase |
+| `npm test` | Run unit, integration, and browser automation tests sequentially |
+| `npm run test:watch` | Start Vitest in interactive watch mode for unit tests |
+| `npm run test:coverage` | Run unit tests and generate the coverage report |
+| `npx vitest run src/lib/` | Run only utility unit tests |
+
+Integration and browser automation tests require Docker Desktop and reset the local Supabase database. See [`INTEGRATION_TESTING.md`](INTEGRATION_TESTING.md) and [`UI_AUTOMATION_TESTING.md`](UI_AUTOMATION_TESTING.md) before running them.
 
 ---
 
@@ -249,7 +254,9 @@ describe('getTransactionsForDate', () => {
 Before opening a pull request or completing a feature branch:
 
 - [ ] Unit tests are written using Vitest prior to or alongside the implementation.
-- [ ] All test cases pass (`npm test` exits with code 0).
+- [ ] Unit tests pass (`npm run test:unit` exits with code 0).
+- [ ] Integration and browser automation tests pass when applicable.
+- [ ] The complete test suite passes (`npm test` exits with code 0).
 - [ ] Critical success and failure paths are covered.
 - [ ] Asynchronous UI flows show only skeleton loaders while pending data.
 - [ ] Code style adhered to: functional programming patterns, strict TypeScript, single quotes, no semicolons.

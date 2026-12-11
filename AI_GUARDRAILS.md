@@ -163,7 +163,8 @@ Maintain the project coverage thresholds defined in `CODE_COVERAGE.md`:
 - **Branches**: >= 80%
 - **Functions**: >= 80%
 - **Lines**: >= 80%
-- Run `npm run test:coverage` to verify metrics before concluding any feature turn.
+- Run `npm run test:coverage` to verify unit-test coverage before concluding any feature turn.
+- Use `npm run test:unit` for unit tests only and `npm test` for unit, integration, and browser automation suites.
 
 ### 7.3 Test Determinism & Time Mocking
 - Never rely on real-world wall clocks or system timers in unit tests.
@@ -182,7 +183,7 @@ npm run typecheck
 # 2. Run ESLint checks
 npm run lint
 
-# 3. Execute all unit tests
+# 3. Run all test categories (requires Docker Desktop and resets local Supabase)
 npm test
 
 # 4. Confirm test coverage meets or exceeds 80%
@@ -195,7 +196,7 @@ git diff
 
 - [ ] All TypeScript types resolve cleanly with zero errors.
 - [ ] ESLint passes without errors or warnings.
-- [ ] All unit tests pass cleanly.
+- [ ] Unit, integration, and browser automation tests pass cleanly.
 - [ ] Coverage requirements (>= 80%) are maintained.
 - [ ] No unrequested files were modified, created, or deleted.
 - [ ] No secrets, keys, or local Supabase temporary files are staged or committed.

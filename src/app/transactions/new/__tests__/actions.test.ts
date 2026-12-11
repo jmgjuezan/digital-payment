@@ -284,6 +284,24 @@ describe('createPayment action', () => {
     expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ date: paymentDate }))
   })
 
+  it('uses the latest server time for each save attempt', async () => {
+    mockRpc
+      .mockResolvedValueOnce({ data: '2026-11-09T16:47:00.000Z', error: null })
+      .mockResolvedValueOnce({ data: '2026-11-09T17:00:00.000Z', error: null })
+    const formData = getValidPaymentForm({ date: '2026-11-10', time: '00:50' })
+
+    await expect(createPayment({}, formData)).resolves.toEqual({
+      error: 'Payment time cannot be later than the current time.',
+    })
+    await expect(createPayment({}, formData)).rejects.toThrow('NEXT_REDIRECT:/dashboard')
+
+    expect(mockRpc).toHaveBeenCalledTimes(2)
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({
+      date: '2026-11-10',
+      time: '00:50',
+    }))
+  })
+
   it('saves the transaction and redirects to /dashboard on success', async () => {
     const formData = new FormData()
       formData.set('date', today)

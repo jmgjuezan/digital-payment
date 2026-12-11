@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "npm run test:unit && npm run test:integration && npm run test:automation",
+    "test:unit": "vitest run",
+    "test:integration": "powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1",
+    "test:automation": "powershell -ExecutionPolicy Bypass -File scripts/test-ui.ps1",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },

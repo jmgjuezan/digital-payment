@@ -669,8 +669,8 @@ Before committing or submitting a pull request, verify every item:
 - [ ] **Formatting**: Single quotes, no semicolons, 2-space indentation.
 - [ ] **TypeScript**: No `any`, no `@ts-ignore`, no non-null assertions; `npm run typecheck` passes.
 - [ ] **Lint**: `npm run lint` exits with no errors.
-- [ ] **Tests**: All existing tests pass (`npm test`). New behaviour has unit tests written alongside the code.
-- [ ] **Coverage**: `npm run test:coverage` meets the 80% thresholds defined in [`CODE_COVERAGE.md`](CODE_COVERAGE.md).
+- [ ] **Tests**: Unit tests pass (`npm run test:unit`); all test categories pass with `npm test`. New behaviour has unit tests written alongside the code.
+- [ ] **Coverage**: `npm run test:coverage` meets the 80% unit-test coverage thresholds defined in [`CODE_COVERAGE.md`](CODE_COVERAGE.md).
 - [ ] **Early returns**: Guards at the top; no deeply nested branches.
 - [ ] **No magic values**: Domain constants live in `src/lib/`; device/payment lists are `as const`.
 - [ ] **Accessibility**: All interactive elements have accessible names; errors use `role='alert'`.

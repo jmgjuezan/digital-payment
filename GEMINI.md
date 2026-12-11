@@ -224,12 +224,17 @@ See [`CLEAN_CODE.md`](CLEAN_CODE.md) for full guidelines:
 The codebase enforces strict test-driven quality gates:
 
 ### Core Commands
-- **Run all unit tests**: `npm test`
-- **Interactive watch mode**: `npx vitest`
-- **Coverage report**: `npm run test:coverage` (Enforces 80% coverage minimum across lines, functions, branches, statements)
+- **Run all test categories**: `npm test`
+- **Run unit tests only**: `npm run test:unit`
+- **Run integration tests only**: `npm run test:integration`
+- **Run browser automation only**: `npm run test:automation`
+- **Interactive unit test watch mode**: `npm run test:watch`
+- **Unit coverage report**: `npm run test:coverage` (Enforces 80% coverage minimum across lines, functions, branches, statements)
 - **Lint**: `npm run lint`
 - **Typecheck**: `npm run typecheck`
 - **Build**: `npm run build`
+
+`npm test` requires Docker Desktop and resets the local Supabase database through the integration and browser automation runners.
 
 ### Testing Conventions
 - Unit tests live under `__tests__/` alongside the source code.

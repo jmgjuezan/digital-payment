@@ -1,14 +1,14 @@
 # Code Coverage
 
-This project uses Vitest to measure coverage across application source files in `src/`. Test files and `__tests__` directories are excluded from the coverage denominator.
+This project uses the Vitest unit and component suite to measure coverage across application source files in `src/`. Integration tests and browser automation are separate and do not contribute to this report. Test files and `__tests__` directories are excluded from the coverage denominator.
 
 ## Required minimum
 
 Maintain at least **80% coverage** for statements, branches, functions, and lines across the included application source. Vitest enforces each threshold, so `npm run test:coverage` exits unsuccessfully if any metric falls below 80%. Add or update tests with code changes to keep the project above the minimum.
 
-## Run coverage
+## Run unit-test coverage
 
-Run the complete test suite and generate coverage reports:
+Run the unit and component tests and generate coverage reports:
 
 ```bash
 npm run test:coverage

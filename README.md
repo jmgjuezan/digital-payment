@@ -90,9 +90,15 @@ The dashboard and transaction form use the `payments` table fields documented in
 | `npm run dev` | Start the local development server |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run TypeScript checks with `tsc --noEmit` |
-| `npm test` | Run unit tests with Vitest (see [TESTING.md](TESTING.md)) |
+| `npm run test:unit` | Run unit and component tests with Vitest |
+| `npm run test:integration` | Run integration tests against local Supabase |
+| `npm run test:automation` | Run Playwright browser tests against local Supabase |
+| `npm run test:coverage` | Run unit tests and generate coverage reports |
+| `npm test` | Run unit, integration, and browser automation tests sequentially |
 | `npm run build` | Create an optimized production build |
 | `npm run start` | Serve the production build locally |
+
+Integration and browser automation scripts require Docker Desktop and reset the local Supabase database. See [TESTING.md](TESTING.md), [INTEGRATION_TESTING.md](INTEGRATION_TESTING.md), and [UI_AUTOMATION_TESTING.md](UI_AUTOMATION_TESTING.md) for details.
 
 ## Deploying to Vercel
 
