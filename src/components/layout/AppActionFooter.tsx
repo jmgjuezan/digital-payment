@@ -63,7 +63,7 @@ export default function AppActionFooter({
   useEffect(() => {
     setIsMounted(true)
     setCurrentDate(getDateFromURL() || selectedDate || null)
-  }, [])
+  }, [selectedDate])
 
   useEffect(() => {
     if (!isMounted) return

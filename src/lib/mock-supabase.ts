@@ -1,13 +1,54 @@
 import { mockUser, mockTransactions, mockBalances, mockUserRole } from './mock-data'
 
+type MockRow = Record<string, unknown>
+type QueryResult<T> = { data: T; error: null }
+type Filter = (row: MockRow) => boolean
+type QueryBuilder<T> = PromiseLike<QueryResult<T>> & {
+  eq: (column: string, value: unknown) => QueryBuilder<MockRow[]>
+  gte: (column: string, value: unknown) => QueryBuilder<MockRow[]>
+  in: (column: string, values: unknown[]) => QueryBuilder<MockRow[]>
+  maybeSingle: () => Promise<QueryResult<MockRow | null>>
+  lte: (column: string, value: unknown) => QueryBuilder<MockRow[]>
+  order: (column: string, options: { ascending: boolean }) => QueryBuilder<MockRow[]>
+}
+
 const mockServerTime = '2026-12-13T12:00:00.000Z'
+
+function compareValues(left: unknown, right: unknown) {
+  if (left === right) return 0
+  if (left === undefined || left === null) return -1
+  if (right === undefined || right === null) return 1
+  return left < right ? -1 : 1
+}
+
+function createQueryBuilder(rows: MockRow[], filters: Filter[] = []): QueryBuilder<MockRow[]> {
+  const getFilteredRows = () => rows.filter((row) => filters.every((filter) => filter(row)))
+  const result = <T>(data: T): Promise<QueryResult<T>> => Promise.resolve({ data, error: null })
+  const builder: QueryBuilder<MockRow[]> = {
+    eq: (column, value) => createQueryBuilder(rows, [...filters, (row) => row[column] === value]),
+    gte: (column, value) => createQueryBuilder(rows, [...filters, (row) => compareValues(row[column], value) >= 0]),
+    in: (column, values) => createQueryBuilder(rows, [...filters, (row) => values.includes(row[column])]),
+    lte: (column, value) => createQueryBuilder(rows, [...filters, (row) => compareValues(row[column], value) <= 0]),
+    maybeSingle: async () => ({ data: getFilteredRows()[0] ?? null, error: null }),
+    order: (column, options) => {
+      const sorted = [...getFilteredRows()].sort((left, right) => {
+        const comparison = compareValues(left[column], right[column])
+        return options.ascending ? comparison : -comparison
+      })
+      return createQueryBuilder(sorted)
+    },
+    then: (onfulfilled, onrejected) => result(getFilteredRows()).then(onfulfilled, onrejected),
+  }
+
+  return builder
+}
 
 export function isMockMode() {
   return process.env.NEXT_PUBLIC_MOCK_MODE === 'true'
 }
 
 export function createMockSupabaseClient() {
-  const mockData = {
+  const mockData: Record<string, MockRow[]> = {
     balances: mockBalances.map((row) => ({ ...row })),
     payments: mockTransactions.map((row) => ({ ...row })),
     user_roles: [{ user_id: mockUser.id, role: mockUserRole.role, email: mockUserRole.email }],
@@ -20,89 +61,29 @@ export function createMockSupabaseClient() {
       signOut: async () => ({ error: null }),
     },
     from: (table: string) => {
-      const tableData = mockData[table as keyof typeof mockData] || []
+      const tableData = mockData[table] ?? []
 
       return {
         select: (columns?: string) => {
-          return {
-            eq: (column: string, value: any) => {
-              const filtered = tableData.filter((item: any) => item[column] === value)
-              return {
-                maybeSingle: async () => {
-                  const single = filtered[0] || null
-                  return { data: single, error: null }
-                },
-                order: (column: string, options: { ascending: boolean }) => {
-                  const sorted = [...filtered].sort((a: any, b: any) => {
-                    const aVal = a[column]
-                    const bVal = b[column]
-                    if (options.ascending) return aVal > bVal ? 1 : -1
-                    return aVal < bVal ? 1 : -1
-                  })
-                  return {
-                    then: async (resolve: any) => resolve({ data: sorted, error: null }),
-                  }
-                },
-                then: async (resolve: any) => resolve({ data: filtered, error: null }),
-              }
-            },
-            gte: (column: string, value: any) => {
-              const filtered = tableData.filter((item: any) => item[column] >= value)
-              return {
-                lte: (column2: string, value2: any) => {
-                  const filtered2 = filtered.filter((item: any) => item[column2] <= value2)
-                  return {
-                    then: async (resolve: any) => resolve({ data: filtered2, error: null }),
-                  }
-                },
-              }
-            },
-            in: (column: string, values: any[]) => {
-              const filtered = tableData.filter((item: any) => values.includes(item[column]))
-              return {
-                then: async (resolve: any) => resolve({ data: filtered, error: null }),
-              }
-            },
-            order: (column: string, options: { ascending: boolean }) => {
-              const sorted = [...tableData].sort((a: any, b: any) => {
-                const aVal = a[column]
-                const bVal = b[column]
-                if (options.ascending) return aVal > bVal ? 1 : -1
-                return aVal < bVal ? 1 : -1
-              })
-              return {
-                then: async (resolve: any) => resolve({ data: sorted, error: null }),
-              }
-            },
-            then: async (resolve: any) => resolve({ data: tableData, error: null }),
-          }
+          void columns
+          return createQueryBuilder(tableData)
         },
-        insert: (data: any) => {
-          const newItem = { ...data, id: Math.max(...tableData.map((i: any) => i.id), 0) + 1, created_at: mockServerTime }
-          tableData.push(newItem)
-          return {
-            then: async (resolve: any) => resolve({ error: null }),
-          }
+        insert: (data: MockRow) => {
+          const nextId = Math.max(0, ...tableData.map((row) => typeof row.id === 'number' ? row.id : 0)) + 1
+          tableData.push({ ...data, id: nextId, created_at: mockServerTime })
+          return Promise.resolve({ error: null })
         },
-        update: (data: any) => {
-          return {
-            eq: (column: string, value: any) => {
-              const index = tableData.findIndex((item: any) => item[column] === value)
-              if (index >= 0) {
-                tableData[index] = { ...tableData[index], ...data }
-              }
-              return {
-                then: async (resolve: any) => resolve({ error: null }),
-              }
-            },
-          }
-        },
+        update: (data: MockRow) => ({
+          eq: (column: string, value: unknown) => {
+            const index = tableData.findIndex((row) => row[column] === value)
+            if (index >= 0) tableData[index] = { ...tableData[index], ...data }
+            return Promise.resolve({ error: null })
+          },
+        }),
       }
     },
     rpc: async (functionName: string) => {
-      if (functionName === 'get_server_time') {
-        return { data: mockServerTime, error: null }
-      }
+      if (functionName === 'get_server_time') return { data: mockServerTime, error: null }
       return { data: null, error: null }
     },
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import SetBalanceForm from '@/components/balances/SetBalanceForm'
 
 vi.mock('@/app/balances/new/actions', () => ({
@@ -8,13 +8,15 @@ vi.mock('@/app/balances/new/actions', () => ({
 
 describe('SetBalanceForm Component', () => {
   it('renders all required form fields', () => {
-    render(<SetBalanceForm onActionChange={vi.fn()} />)
+    render(<SetBalanceForm onActionChange={vi.fn()} returnDate='2026-12-12' today='2026-12-13' />)
 
     expect(screen.getByRole('combobox', { name: /balance type/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/device/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/amount/i)).toBeInTheDocument()
     // Date is readonly display
     expect(screen.getByLabelText(/date/i)).toBeInTheDocument()
+    expect(screen.getByDisplayValue('2026-12-12')).toHaveAttribute('name', 'return_date')
+    expect(document.querySelector('input[type="hidden"][name="date"]')).toHaveValue('2026-12-13')
   })
 
   it('autofocuses the balance type field', () => {
@@ -131,6 +133,20 @@ describe('SetBalanceForm Component', () => {
     expect(deviceInput.value).toBe('CP3')
   })
 
+  it('highlights a hovered device option and keeps the input focused on mouse down', () => {
+    render(<SetBalanceForm onActionChange={vi.fn()} />)
+
+    const deviceInput = screen.getByLabelText(/device/i)
+    fireEvent.focus(deviceInput)
+    act(() => deviceInput.focus())
+    const option = screen.getByRole('option', { name: 'CP3' })
+    fireEvent.mouseEnter(option)
+    fireEvent.mouseDown(option)
+
+    expect(option).toHaveClass('is-active')
+    expect(deviceInput).toHaveFocus()
+  })
+
   it('filters device options based on typed query', () => {
     render(<SetBalanceForm onActionChange={vi.fn()} />)
 
@@ -205,6 +221,33 @@ describe('SetBalanceForm Component', () => {
     const [submitFn, pendingArg] = onActionChange.mock.calls[0]
     expect(typeof submitFn).toBe('function')
     expect(pendingArg).toBe(false)
+  })
+
+  it('requires a balance type and device before submission', () => {
+    render(<SetBalanceForm onActionChange={vi.fn()} />)
+    const form = document.getElementById('balance-form') as HTMLFormElement
+
+    fireEvent.submit(form)
+    expect(screen.getByRole('alert')).toHaveTextContent('Select GCash or Maya from the list.')
+
+    const typeInput = screen.getByRole('combobox', { name: /balance type/i })
+    fireEvent.focus(typeInput)
+    fireEvent.click(screen.getByRole('option', { name: 'GCash' }))
+    fireEvent.submit(form)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Select a device from the list.')
+  })
+
+  it('updates the amount and prevents the saving dialog from being cancelled', () => {
+    render(<SetBalanceForm onActionChange={vi.fn()} />)
+    const amountInput = screen.getByLabelText(/amount/i) as HTMLInputElement
+    fireEvent.change(amountInput, { target: { value: '125.50' } })
+    const cancelEvent = new Event('cancel', { bubbles: false, cancelable: true })
+
+    screen.getByRole('dialog', { hidden: true }).dispatchEvent(cancelEvent)
+
+    expect(amountInput.value).toBe('125.50')
+    expect(cancelEvent.defaultPrevented).toBe(true)
   })
 
   it('renders the saving dialog modal structure', () => {
