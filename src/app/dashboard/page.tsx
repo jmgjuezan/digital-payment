@@ -7,6 +7,8 @@ import DashboardTransactions, { type Payment } from '@/components/dashboard/Dash
 import DashboardTransactionsSkeleton from '@/components/dashboard/DashboardTransactionsSkeleton'
 import { getUserRole, resolvePaymentCreatorEmails } from '@/lib/balance-access'
 import { getServerTime, getTodayInPaymentTimeZone, getYesterdayInPaymentTimeZone } from '@/lib/server-time'
+import { isMockMode, createMockSupabaseClient } from '@/lib/mock-supabase'
+import { mockTransactions, mockUserRole, mockUser } from '@/lib/mock-data'
 
 const timeZone = 'Asia/Manila'
 
@@ -61,6 +63,39 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ date?: string }>
 }) {
+  // Mock mode
+  if (isMockMode()) {
+    const supabase = createMockSupabaseClient()
+    const serverTime = new Date()
+    const today = getTodayInPaymentTimeZone(serverTime)
+    const yesterday = getYesterdayInPaymentTimeZone(serverTime)
+    const { date: requestedDate } = await searchParams
+    const selectedDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate <= today
+      ? requestedDate
+      : today
+
+    const dataPromise: Promise<DashboardData> = Promise.resolve({
+      transactions: mockTransactions.filter((t) => t.date === selectedDate),
+      hasError: false,
+    })
+
+    return (
+      <Suspense fallback={<DashboardTransactionsSkeleton />}>
+        <DashboardTransactionsData
+          dataPromise={dataPromise}
+          selectedDate={selectedDate}
+          userEmail={mockUser.email}
+          canManageBalances={mockUserRole.role === 'admin' || mockUserRole.role === 'moderator'}
+          canEditAnyTransactions={mockUserRole.role === 'admin'}
+          canAddTransactions={mockUserRole.role === 'admin' || mockUserRole.role === 'user'}
+          today={today}
+          yesterday={yesterday}
+        />
+      </Suspense>
+    )
+  }
+
+  // Normal mode
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 

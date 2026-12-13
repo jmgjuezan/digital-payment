@@ -6,12 +6,18 @@ import { redirect } from 'next/navigation'
 import { paymentTypeOptions } from '@/lib/payment-options'
 import { getUserRoleDetails } from '@/lib/balance-access'
 import { getServerTime, getTimeInPaymentTimeZone, getTodayInPaymentTimeZone, getYesterdayInPaymentTimeZone } from '@/lib/server-time'
+import { isMockMode } from '@/lib/mock-supabase'
 
 export type CreatePaymentState = {
   error?: string
 }
 
 export async function createPayment(_previousState: CreatePaymentState, formData: FormData): Promise<CreatePaymentState> {
+  // Mock mode - just redirect without saving
+  if (isMockMode()) {
+    redirect('/dashboard')
+  }
+
   const type = String(formData.get('type') ?? '').trim()
   const tranId = String(formData.get('tran_id') ?? '').trim().toUpperCase()
   const paymentDate = String(formData.get('date') ?? '').trim()

@@ -404,6 +404,7 @@ button, a, input { font: inherit; }
 .transaction-toolbar-title h2 { margin: 0; font-size: 16px; font-weight: 650; }
 .transaction-controls { display: flex; align-items: center; gap: 8px; }
 .transaction-toolbar .transaction-controls { flex: 1 1 600px; flex-wrap: wrap; justify-content: flex-end; }
+.balances-controls-gap { margin-top: 16px; margin-bottom: 12px; }
 .dashboard-date-filter { display: flex; align-items: center; gap: 8px; color: #68766f; font-size: 12px; }
 .dashboard-date-filter input { height: 36px; min-width: 140px; padding: 0 9px; border: 1px solid #dce4dc; border-radius: 6px; background: #fff; color: #20392d; font-size: 12px; }
 .dashboard-date-filter input:focus-visible { outline: 2px solid #1f6b4e; outline-offset: 2px; }

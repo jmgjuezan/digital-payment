@@ -2,12 +2,18 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import AuthForm from '@/components/auth/AuthForm'
+import { isMockMode } from '@/lib/mock-supabase'
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string; 'password-updated'?: string }>
 }) {
+  // Mock mode - auto redirect to dashboard
+  if (isMockMode()) {
+    redirect('/dashboard')
+  }
+
   const query = await searchParams
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY

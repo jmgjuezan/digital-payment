@@ -9,6 +9,8 @@ import BalancesDashboardSkeleton from '@/components/balances/BalancesDashboardSk
 import AppActionFooter from '@/components/layout/AppActionFooter'
 import { getUserRole } from '@/lib/balance-access'
 import { getServerTime, getTodayInPaymentTimeZone } from '@/lib/server-time'
+import { isMockMode, createMockSupabaseClient } from '@/lib/mock-supabase'
+import { mockBalances, mockTransactions, mockUserRole, mockUser } from '@/lib/mock-data'
 
 export const metadata: Metadata = {
   title: 'Balances | Digital Payment',
@@ -56,6 +58,50 @@ export default async function BalancesPage({
 }: {
   searchParams: Promise<{ date?: string }>
 }) {
+  // Mock mode
+  if (isMockMode()) {
+    const serverTime = new Date()
+    const today = getTodayInPaymentTimeZone(serverTime)
+    const { date: requestedDate } = await searchParams
+    const selectedDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate <= today ? requestedDate : today
+    const canManageBalances = mockUserRole.role === 'admin' || mockUserRole.role === 'moderator'
+
+    const dataPromise: Promise<BalancesPageData> = Promise.resolve({
+      balances: mockBalances.filter((b) => b.date === selectedDate),
+      payments: mockTransactions.filter((p) => p.date >= selectedDate && p.date <= today),
+      hasError: false,
+      hasPaymentError: false,
+    })
+
+    return (
+      <main className='dashboard-shell has-action-footer'>
+        <header className='dashboard-header'>
+          <a className='dashboard-brand' href='/dashboard' aria-label='Digital Payment dashboard'>
+            <span className='dashboard-brand-mark' aria-hidden='true'>↗</span>
+            <span>Digital Payment</span>
+          </a>
+          <div className='dashboard-header-actions'>
+            <span className='dashboard-user-email' title={mockUser.email}>{mockUser.email}</span>
+            <form action='/auth/signout' method='post'>
+              <button className='dashboard-logout' type='submit'>
+                <LogOut size={15} aria-hidden='true' />
+                <span>Log out</span>
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <section className='dashboard-content' aria-labelledby='balances-title'>
+          <Suspense fallback={<BalancesDashboardSkeleton selectedDate={selectedDate} />}>
+            <BalancesDashboardData dataPromise={dataPromise} selectedDate={selectedDate} today={today} />
+          </Suspense>
+        </section>
+        <AppActionFooter current='balances' canManageBalances={canManageBalances} selectedDate={selectedDate} today={today} />
+      </main>
+    )
+  }
+
+  // Normal mode
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   if (!supabaseUrl || !supabasePublishableKey) redirect('/login')

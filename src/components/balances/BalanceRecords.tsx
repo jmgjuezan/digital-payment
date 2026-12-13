@@ -175,6 +175,39 @@ export default function BalanceRecords({
         </div>
         <div className='summary-note'>Across balances recorded for this date</div>
       </div>
+      <div className='transaction-controls balances-controls-gap'>
+        <div className='dashboard-date-filter'>
+          <label htmlFor='balances-date'>Date</label>
+          <input id='balances-date' type='date' name='date' max={today} value={selectedDate} onChange={(event) => void handleDateChange(event.target.value)} />
+        </div>
+        <label className='sort-control'>
+          <span>Sort by type and device</span>
+          <select value={sortDirection} onChange={(event) => setSortDirection(event.target.value as 'asc' | 'desc')}>
+            <option value='asc'>A to Z</option>
+            <option value='desc'>Z to A</option>
+          </select>
+        </label>
+        <div className='view-toggle' role='group' aria-label='Balance display mode'>
+          <button
+            type='button'
+            className={viewMode === 'table' ? 'view-toggle-button is-active' : 'view-toggle-button'}
+            aria-label='Table view'
+            aria-pressed={viewMode === 'table'}
+            onClick={() => setViewMode('table')}
+          >
+            <List size={17} />
+          </button>
+          <button
+            type='button'
+            className={viewMode === 'cards' ? 'view-toggle-button is-active' : 'view-toggle-button'}
+            aria-label='Card view'
+            aria-pressed={viewMode === 'cards'}
+            onClick={() => setViewMode('cards')}
+          >
+            <LayoutGrid size={17} />
+          </button>
+        </div>
+      </div>
       <section className='computed-balances-section' aria-labelledby='computed-balances-title'>
         <div className='balances-toolbar'>
           <div>
@@ -258,39 +291,6 @@ export default function BalanceRecords({
         <div className='transaction-toolbar-title'>
           <WalletCards size={18} aria-hidden='true' />
           <h2>Balance records</h2>
-        </div>
-        <div className='transaction-controls'>
-          <div className='dashboard-date-filter'>
-            <label htmlFor='balances-date'>Date</label>
-            <input id='balances-date' type='date' name='date' max={today} value={selectedDate} onChange={(event) => void handleDateChange(event.target.value)} />
-          </div>
-          <label className='sort-control'>
-            <span>Sort by type and device</span>
-            <select value={sortDirection} onChange={(event) => setSortDirection(event.target.value as 'asc' | 'desc')}>
-              <option value='asc'>A to Z</option>
-              <option value='desc'>Z to A</option>
-            </select>
-          </label>
-          <div className='view-toggle' role='group' aria-label='Balance display mode'>
-            <button
-              type='button'
-              className={viewMode === 'table' ? 'view-toggle-button is-active' : 'view-toggle-button'}
-              aria-label='Table view'
-              aria-pressed={viewMode === 'table'}
-              onClick={() => setViewMode('table')}
-            >
-              <List size={17} />
-            </button>
-            <button
-              type='button'
-              className={viewMode === 'cards' ? 'view-toggle-button is-active' : 'view-toggle-button'}
-              aria-label='Card view'
-              aria-pressed={viewMode === 'cards'}
-              onClick={() => setViewMode('cards')}
-            >
-              <LayoutGrid size={17} />
-            </button>
-          </div>
         </div>
       </div>
       {isDateLoading ? (
