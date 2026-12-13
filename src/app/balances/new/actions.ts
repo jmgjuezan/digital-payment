@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { hasBalanceManagementAccess } from '@/lib/balance-access'
 import { getServerTime, getTodayInPaymentTimeZone } from '@/lib/server-time'
-import { isMockMode } from '@/lib/mock-supabase'
+import { createMockSupabaseClient, isMockMode } from '@/lib/mock-supabase'
 
 export type SaveBalanceState = {
   error?: string
@@ -16,7 +16,7 @@ export async function saveBalance(_previousState: SaveBalanceState, formData: Fo
   // Mock mode - just redirect without saving
   if (isMockMode()) {
     const returnDate = String(formData.get('return_date') ?? '').trim()
-    const today = getTodayInPaymentTimeZone(new Date())
+    const today = getTodayInPaymentTimeZone(await getServerTime(createMockSupabaseClient()))
     const validReturnDate = /^\d{4}-\d{2}-\d{2}$/.test(returnDate) && returnDate <= today
     redirect(validReturnDate ? `/balances?date=${encodeURIComponent(returnDate)}` : '/balances')
   }

@@ -66,4 +66,15 @@ describe('LoginPage', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('This password reset link is invalid or expired.')
   })
+
+  it('redirects to the dashboard in mock mode', async () => {
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+
+    try {
+      await expect(LoginPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_REDIRECT:/dashboard')
+      expect(mockGetUser).not.toHaveBeenCalled()
+    } finally {
+      delete process.env.NEXT_PUBLIC_MOCK_MODE
+    }
+  })
 })

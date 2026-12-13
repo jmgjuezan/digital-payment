@@ -57,6 +57,7 @@ describe('BalancesPage', () => {
     const footer = page.props.children[2]
 
     expect(footer.props.canManageBalances).toBe(false)
+    expect(footer.props.current).toBe('balances')
   })
 
   it('uses a valid selected date and starts both data queries', async () => {
@@ -93,5 +94,37 @@ describe('BalancesPage', () => {
 
     expect(selectedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(selectedDate).not.toBe('tomorrow')
+  })
+
+  it('renders mock balances when mock mode is enabled', async () => {
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+
+    try {
+      const page = await BalancesPage({ searchParams: Promise.resolve({ date: '2026-12-13' }) })
+      const suspense = page.props.children[1].props.children
+
+      expect(suspense.props.fallback.props.selectedDate).toBe('2026-12-13')
+      expect(page.props.children[2].props.canManageBalances).toBe(true)
+
+      const records = await suspense.props.children.type(suspense.props.children.props)
+      expect(records.props.hasError).toBe(false)
+      expect(records.props.balances.length).toBeGreaterThan(0)
+    } finally {
+      delete process.env.NEXT_PUBLIC_MOCK_MODE
+    }
+  })
+
+  it('falls back to today for invalid mock-mode dates', async () => {
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+
+    try {
+      const page = await BalancesPage({ searchParams: Promise.resolve({ date: 'later' }) })
+      const selectedDate = page.props.children[1].props.children.props.fallback.props.selectedDate
+
+      expect(selectedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(selectedDate).not.toBe('later')
+    } finally {
+      delete process.env.NEXT_PUBLIC_MOCK_MODE
+    }
   })
 })

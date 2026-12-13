@@ -1,8 +1,6 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
-
 const paymentTimeZone = 'Asia/Manila'
 
-export async function getServerTime(supabase: SupabaseClient) {
+export async function getServerTime(supabase: { rpc: (functionName: string) => PromiseLike<{ data: unknown; error: unknown }> }) {
   const { data, error } = await supabase.rpc('get_server_time')
   const serverTime = typeof data === 'string' ? new Date(data) : new Date(String(data ?? ''))
 
@@ -13,7 +11,7 @@ export async function getServerTime(supabase: SupabaseClient) {
   return serverTime
 }
 
-export function getTodayInPaymentTimeZone(serverTime: Date = new Date()) {
+export function getTodayInPaymentTimeZone(serverTime: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: paymentTimeZone,
     year: 'numeric',

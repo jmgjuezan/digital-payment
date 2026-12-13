@@ -75,6 +75,7 @@ export default function BalanceRecords({
   hasPaymentError: initialHasPaymentError,
   selectedDate: initialSelectedDate,
   today: serverToday,
+  canManageBalances,
 }: {
   balances: Balance[]
   payments: BalancePayment[]
@@ -82,6 +83,7 @@ export default function BalanceRecords({
   hasPaymentError: boolean
   selectedDate: string
   today?: string
+  canManageBalances: boolean
 }) {
   const [balances, setBalances] = useState(initialBalances)
   const [payments, setPayments] = useState(initialPayments)
@@ -176,37 +178,37 @@ export default function BalanceRecords({
         <div className='summary-note'>Across balances recorded for this date</div>
       </div>
       <div className='transaction-controls balances-controls-gap'>
-        <div className='dashboard-date-filter'>
-          <label htmlFor='balances-date'>Date</label>
-          <input id='balances-date' type='date' name='date' max={today} value={selectedDate} onChange={(event) => void handleDateChange(event.target.value)} />
-        </div>
-        <label className='sort-control'>
-          <span>Sort by type and device</span>
-          <select value={sortDirection} onChange={(event) => setSortDirection(event.target.value as 'asc' | 'desc')}>
-            <option value='asc'>A to Z</option>
-            <option value='desc'>Z to A</option>
-          </select>
-        </label>
-        <div className='view-toggle' role='group' aria-label='Balance display mode'>
-          <button
-            type='button'
-            className={viewMode === 'table' ? 'view-toggle-button is-active' : 'view-toggle-button'}
-            aria-label='Table view'
-            aria-pressed={viewMode === 'table'}
-            onClick={() => setViewMode('table')}
-          >
-            <List size={17} />
-          </button>
-          <button
-            type='button'
-            className={viewMode === 'cards' ? 'view-toggle-button is-active' : 'view-toggle-button'}
-            aria-label='Card view'
-            aria-pressed={viewMode === 'cards'}
-            onClick={() => setViewMode('cards')}
-          >
-            <LayoutGrid size={17} />
-          </button>
-        </div>
+          <div className='dashboard-date-filter'>
+            <label htmlFor='balances-date'>Date</label>
+            <input id='balances-date' type='date' name='date' max={today} value={selectedDate} onChange={(event) => void handleDateChange(event.target.value)} />
+          </div>
+          <label className='sort-control'>
+            <span>Sort by type and device</span>
+            <select value={sortDirection} onChange={(event) => setSortDirection(event.target.value as 'asc' | 'desc')}>
+              <option value='asc'>A to Z</option>
+              <option value='desc'>Z to A</option>
+            </select>
+          </label>
+          <div className='view-toggle' role='group' aria-label='Balance display mode'>
+            <button
+              type='button'
+              className={viewMode === 'table' ? 'view-toggle-button is-active' : 'view-toggle-button'}
+              aria-label='Table view'
+              aria-pressed={viewMode === 'table'}
+              onClick={() => setViewMode('table')}
+            >
+              <List size={17} />
+            </button>
+            <button
+              type='button'
+              className={viewMode === 'cards' ? 'view-toggle-button is-active' : 'view-toggle-button'}
+              aria-label='Card view'
+              aria-pressed={viewMode === 'cards'}
+              onClick={() => setViewMode('cards')}
+            >
+              <LayoutGrid size={17} />
+            </button>
+          </div>
       </div>
       <section className='computed-balances-section' aria-labelledby='computed-balances-title'>
         <div className='balances-toolbar'>
@@ -287,59 +289,63 @@ export default function BalanceRecords({
           </div>
         )}
       </section>
-      <div className='balances-toolbar'>
-        <div className='transaction-toolbar-title'>
-          <WalletCards size={18} aria-hidden='true' />
-          <h2>Balance records</h2>
-        </div>
-      </div>
-      {isDateLoading ? (
-        <BalanceDataSkeleton viewMode={viewMode} columns={3} />
-      ) : hasError ? (
-        <div className='transactions-message' role='alert'>
-          <strong>Balances could not be loaded.</strong>
-          <span>Check the balances table access policy and try again.</span>
-        </div>
-      ) : balances.length === 0 ? (
-        <div className='transactions-empty'>
-          <strong>No balances recorded for this date</strong>
-          <span>Saved balances will appear here.</span>
-        </div>
-      ) : viewMode === 'table' ? (
-        <div className='transactions-table-scroll'>
-          <table className='transactions-table'>
-            <thead>
-              <tr>
-                <th scope='col'>Device</th>
-                <th scope='col'>Balance type</th>
-                <th scope='col'>Amount</th>
-              </tr>
-            </thead>
-            <tbody>
+      {canManageBalances && (
+        <>
+          <div className='balances-toolbar'>
+            <div className='transaction-toolbar-title'>
+              <WalletCards size={18} aria-hidden='true' />
+              <h2>Opening balances</h2>
+            </div>
+          </div>
+          {isDateLoading ? (
+            <BalanceDataSkeleton viewMode={viewMode} columns={3} />
+          ) : hasError ? (
+            <div className='transactions-message' role='alert'>
+              <strong>Balances could not be loaded.</strong>
+              <span>Check the balances table access policy and try again.</span>
+            </div>
+          ) : balances.length === 0 ? (
+            <div className='transactions-empty'>
+              <strong>No balances recorded for this date</strong>
+              <span>Saved balances will appear here.</span>
+            </div>
+          ) : viewMode === 'table' ? (
+            <div className='transactions-table-scroll'>
+              <table className='transactions-table'>
+                <thead>
+                  <tr>
+                    <th scope='col'>Device</th>
+                    <th scope='col'>Balance type</th>
+                    <th scope='col'>Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedBalances.map((balance) => (
+                    <tr key={balance.id}>
+                      <td>{balance.device}</td>
+                      <td>{balance.type}</td>
+                      <td className='amount-cell'>{currency.format(Number(balance.amount))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className='transactions-card-grid'>
               {sortedBalances.map((balance) => (
-                <tr key={balance.id}>
-                  <td>{balance.device}</td>
-                  <td>{balance.type}</td>
-                  <td className='amount-cell'>{currency.format(Number(balance.amount))}</td>
-                </tr>
+                <article className='transaction-card' key={balance.id}>
+                  <div className='transaction-card-top'>
+                    <div>
+                      <span className='transaction-type'>{balance.type}</span>
+                      <span className='transaction-device'>{balance.device}</span>
+                    </div>
+                    <strong className='transaction-amount'>{currency.format(Number(balance.amount))}</strong>
+                  </div>
+                </article>
               ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className='transactions-card-grid'>
-          {sortedBalances.map((balance) => (
-            <article className='transaction-card' key={balance.id}>
-              <div className='transaction-card-top'>
-                <div>
-                  <span className='transaction-type'>{balance.type}</span>
-                  <span className='transaction-device'>{balance.device}</span>
-                </div>
-                <strong className='transaction-amount'>{currency.format(Number(balance.amount))}</strong>
-              </div>
-            </article>
-          ))}
-        </div>
+            </div>
+          )}
+        </>
       )}
     </>
   )

@@ -39,4 +39,21 @@ describe('auth recovery callback', () => {
     const invalidCodeResponse = await GET(new NextRequest('https://app.example/auth/callback?code=invalid'))
     expect(invalidCodeResponse.headers.get('location')).toBe('https://app.example/login?error=recovery-link-invalid')
   })
+
+  it('reads and writes cookies through the recovery session client', async () => {
+    const { createServerClient } = await import('@supabase/ssr')
+    const request = new NextRequest('https://app.example/auth/callback?code=one-time-code')
+
+    await GET(request)
+
+    const config = vi.mocked(createServerClient).mock.calls[0][2] as {
+      cookies: {
+        getAll: () => unknown
+        setAll: (items: { name: string; value: string; options: Record<string, unknown> }[]) => void
+      }
+    }
+
+    expect(config.cookies.getAll()).toEqual(undefined)
+    expect(() => config.cookies.setAll([{ name: 'sb-recovery', value: 'token', options: {} }])).not.toThrow()
+  })
 })

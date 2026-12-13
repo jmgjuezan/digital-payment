@@ -34,10 +34,12 @@ async function BalancesDashboardData({
   dataPromise,
   selectedDate,
   today,
+  canManageBalances,
 }: {
   dataPromise: Promise<BalancesPageData>
   selectedDate: string
   today: string
+  canManageBalances: boolean
 }) {
   const { balances, payments, hasError, hasPaymentError } = await dataPromise
 
@@ -49,6 +51,7 @@ async function BalancesDashboardData({
       hasPaymentError={hasPaymentError}
       selectedDate={selectedDate}
       today={today}
+      canManageBalances={canManageBalances}
     />
   )
 }
@@ -60,7 +63,7 @@ export default async function BalancesPage({
 }) {
   // Mock mode
   if (isMockMode()) {
-    const serverTime = new Date()
+    const serverTime = await getServerTime(createMockSupabaseClient())
     const today = getTodayInPaymentTimeZone(serverTime)
     const { date: requestedDate } = await searchParams
     const selectedDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate <= today ? requestedDate : today
@@ -93,7 +96,7 @@ export default async function BalancesPage({
 
         <section className='dashboard-content' aria-labelledby='balances-title'>
           <Suspense fallback={<BalancesDashboardSkeleton selectedDate={selectedDate} />}>
-            <BalancesDashboardData dataPromise={dataPromise} selectedDate={selectedDate} today={today} />
+            <BalancesDashboardData dataPromise={dataPromise} selectedDate={selectedDate} today={today} canManageBalances={canManageBalances} />
           </Suspense>
         </section>
         <AppActionFooter current='balances' canManageBalances={canManageBalances} selectedDate={selectedDate} today={today} />
@@ -169,7 +172,7 @@ export default async function BalancesPage({
 
       <section className='dashboard-content' aria-labelledby='balances-title'>
         <Suspense fallback={<BalancesDashboardSkeleton selectedDate={selectedDate} />}>
-          <BalancesDashboardData dataPromise={dataPromise} selectedDate={selectedDate} today={today} />
+          <BalancesDashboardData dataPromise={dataPromise} selectedDate={selectedDate} today={today} canManageBalances={canManageBalances} />
         </Suspense>
       </section>
       <AppActionFooter current='balances' canManageBalances={canManageBalances} selectedDate={selectedDate} today={today} />

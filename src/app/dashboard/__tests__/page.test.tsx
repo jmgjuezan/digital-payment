@@ -76,6 +76,7 @@ describe('DashboardPage', () => {
     const page = await DashboardPage({ searchParams: Promise.resolve({}) })
 
     expect(page.props.children.props.canManageBalances).toBe(false)
+    expect(page.props.children.props.canViewBalances).toBe(true)
     expect(page.props.children.props.canAddTransactions).toBe(true)
     expect(mockSelect).toHaveBeenCalledWith(expect.not.stringContaining('created_by'))
     expect(mockQueryEq).toHaveBeenCalledWith('created_by', 'user-1')
@@ -106,5 +107,39 @@ describe('DashboardPage', () => {
 
     expect(selectedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(selectedDate).not.toBe('9999-99-99')
+  })
+
+  it('renders mock transactions when mock mode is enabled', async () => {
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+
+    try {
+      const page = await DashboardPage({ searchParams: Promise.resolve({ date: '2026-12-13' }) })
+      const transactionData = page.props.children
+
+      expect(transactionData.props.selectedDate).toBe('2026-12-13')
+      expect(transactionData.props.userEmail).toBe('mock-user@example.com')
+      expect(transactionData.props.canManageBalances).toBe(true)
+      expect(transactionData.props.canAddTransactions).toBe(true)
+
+      const dashboard = await transactionData.type(transactionData.props)
+      expect(dashboard.props.hasError).toBe(false)
+      expect(dashboard.props.transactions.length).toBeGreaterThan(0)
+    } finally {
+      delete process.env.NEXT_PUBLIC_MOCK_MODE
+    }
+  })
+
+  it('falls back to today for invalid mock-mode dates', async () => {
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+
+    try {
+      const page = await DashboardPage({ searchParams: Promise.resolve({ date: 'not-a-date' }) })
+      const selectedDate = page.props.children.props.selectedDate
+
+      expect(selectedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(selectedDate).not.toBe('not-a-date')
+    } finally {
+      delete process.env.NEXT_PUBLIC_MOCK_MODE
+    }
   })
 })

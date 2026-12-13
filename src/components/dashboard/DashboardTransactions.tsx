@@ -151,6 +151,7 @@ export default function DashboardTransactions({
   selectedDate: initialSelectedDate,
   userEmail,
   canManageBalances = false,
+  canViewBalances = canManageBalances,
   canEditAnyTransactions = false,
   canAddTransactions = false,
   today: serverToday,
@@ -162,6 +163,7 @@ export default function DashboardTransactions({
   selectedDate: string
   userEmail: string
   canManageBalances?: boolean
+  canViewBalances?: boolean
   canEditAnyTransactions?: boolean
   canAddTransactions?: boolean
   today?: string
@@ -639,7 +641,7 @@ export default function DashboardTransactions({
         current='transactions'
         userKey={userEmail}
         canManageBalances={canManageBalances}
-        canViewBalances={canManageBalances || canAddTransactions}
+        canViewBalances={canViewBalances}
         canAddTransactions={canAddTransactions}
         selectedDate={selectedDate}
         today={today}

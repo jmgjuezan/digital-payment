@@ -1,13 +1,15 @@
 import { mockUser, mockTransactions, mockBalances, mockUserRole } from './mock-data'
 
+const mockServerTime = '2026-12-13T12:00:00.000Z'
+
 export function isMockMode() {
   return process.env.NEXT_PUBLIC_MOCK_MODE === 'true'
 }
 
 export function createMockSupabaseClient() {
   const mockData = {
-    balances: mockBalances,
-    payments: mockTransactions,
+    balances: mockBalances.map((row) => ({ ...row })),
+    payments: mockTransactions.map((row) => ({ ...row })),
     user_roles: [{ user_id: mockUser.id, role: mockUserRole.role, email: mockUserRole.email }],
   }
 
@@ -76,7 +78,7 @@ export function createMockSupabaseClient() {
           }
         },
         insert: (data: any) => {
-          const newItem = { ...data, id: Math.max(...tableData.map((i: any) => i.id), 0) + 1, created_at: new Date().toISOString() }
+          const newItem = { ...data, id: Math.max(...tableData.map((i: any) => i.id), 0) + 1, created_at: mockServerTime }
           tableData.push(newItem)
           return {
             then: async (resolve: any) => resolve({ error: null }),
@@ -99,7 +101,7 @@ export function createMockSupabaseClient() {
     },
     rpc: async (functionName: string) => {
       if (functionName === 'get_server_time') {
-        return { data: new Date().toISOString(), error: null }
+        return { data: mockServerTime, error: null }
       }
       return { data: null, error: null }
     },

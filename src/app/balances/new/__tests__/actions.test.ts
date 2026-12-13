@@ -183,6 +183,31 @@ describe('saveBalance action', () => {
     expect(result.error).toBe('Could not save the balance. Check your access and try again.')
   })
 
+  it('redirects without saving in mock mode', async () => {
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+    const formData = new FormData()
+    formData.set('return_date', '2020-01-01')
+
+    try {
+      await expect(saveBalance({}, formData)).rejects.toThrow('NEXT_REDIRECT:/balances')
+      expect(mockInsert).not.toHaveBeenCalled()
+    } finally {
+      delete process.env.NEXT_PUBLIC_MOCK_MODE
+    }
+  })
+
+  it('keeps a valid return date in mock mode', async () => {
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
+    const formData = new FormData()
+    formData.set('return_date', '2026-12-13')
+
+    try {
+      await expect(saveBalance({}, formData)).rejects.toThrow('NEXT_REDIRECT:/balances?date=2026-12-13')
+    } finally {
+      delete process.env.NEXT_PUBLIC_MOCK_MODE
+    }
+  })
+
   it('returns a duplicate transaction message for unique constraint violations', async () => {
     const formData = new FormData()
     formData.set('type', 'GCash')

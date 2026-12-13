@@ -26,6 +26,7 @@ async function DashboardTransactionsData({
   selectedDate,
   userEmail,
   canManageBalances,
+  canViewBalances,
   canEditAnyTransactions,
   canAddTransactions,
   today,
@@ -35,6 +36,7 @@ async function DashboardTransactionsData({
   selectedDate: string
   userEmail: string
   canManageBalances: boolean
+  canViewBalances: boolean
   canEditAnyTransactions: boolean
   canAddTransactions: boolean
   today: string
@@ -50,6 +52,7 @@ async function DashboardTransactionsData({
       selectedDate={selectedDate}
       userEmail={userEmail}
       canManageBalances={canManageBalances}
+      canViewBalances={canViewBalances}
       canEditAnyTransactions={canEditAnyTransactions}
       canAddTransactions={canAddTransactions}
       today={today}
@@ -66,7 +69,7 @@ export default async function DashboardPage({
   // Mock mode
   if (isMockMode()) {
     const supabase = createMockSupabaseClient()
-    const serverTime = new Date()
+    const serverTime = await getServerTime(supabase)
     const today = getTodayInPaymentTimeZone(serverTime)
     const yesterday = getYesterdayInPaymentTimeZone(serverTime)
     const { date: requestedDate } = await searchParams
@@ -86,6 +89,7 @@ export default async function DashboardPage({
           selectedDate={selectedDate}
           userEmail={mockUser.email}
           canManageBalances={mockUserRole.role === 'admin' || mockUserRole.role === 'moderator'}
+          canViewBalances={true}
           canEditAnyTransactions={mockUserRole.role === 'admin'}
           canAddTransactions={mockUserRole.role === 'admin' || mockUserRole.role === 'user'}
           today={today}
@@ -166,6 +170,7 @@ export default async function DashboardPage({
         selectedDate={selectedDate}
         userEmail={user.email ?? ''}
         canManageBalances={canManageBalances}
+        canViewBalances={role === 'admin' || role === 'moderator' || role === 'user'}
         canEditAnyTransactions={canEditAnyTransactions}
         canAddTransactions={canAddTransactions}
         today={today}
