@@ -37,3 +37,41 @@ test('validates a later payment time on save while preserving date limits', asyn
 
   await expect(page.getByRole('alert')).toContainText('Payment time cannot be later than the current time.')
 })
+
+test('requires a transaction ID for cash-in and makes it optional for load', async ({ page }) => {
+  await page.goto('/transactions/new')
+
+  const device = page.getByRole('combobox', { name: /device/i })
+  await device.fill('CP1')
+  await page.getByRole('option', { name: 'CP1' }).click()
+
+  const paymentType = page.getByRole('combobox', { name: /payment type/i })
+  await paymentType.fill('GCash Cash-in')
+  await page.getByRole('option', { name: 'GCash Cash-in' }).click()
+
+  const transactionId = page.getByLabel('Transaction ID')
+  await expect(transactionId).toHaveAttribute('required', '')
+  expect(await transactionId.evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true)
+
+  await paymentType.fill('GCash Load')
+  await page.getByRole('option', { name: 'GCash Load' }).click()
+
+  await expect(transactionId).not.toHaveAttribute('required', '')
+  expect(await transactionId.evaluate((input: HTMLInputElement) => input.validity.valid)).toBe(true)
+})
+
+test('keyboard selection works for device and payment type', async ({ page }) => {
+  await page.goto('/transactions/new')
+
+  const device = page.getByRole('combobox', { name: /device/i })
+  await device.fill('CP3')
+  await device.press('ArrowDown')
+  await device.press('Enter')
+  await expect(page.locator('input[type="hidden"][name="device"]')).toHaveValue('CP3')
+
+  const paymentType = page.getByRole('combobox', { name: /payment type/i })
+  await paymentType.fill('GCash Cash-in')
+  await paymentType.press('ArrowDown')
+  await paymentType.press('Enter')
+  await expect(page.locator('input[type="hidden"][name="type"]')).toHaveValue('GCash Cash-in')
+})

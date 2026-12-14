@@ -632,6 +632,16 @@ export default function DashboardTransactions({
                     </div>
                   ))}
                 </dl>
+                {canShowEditActions && canEditPayment(payment) && (
+                  <Link
+                    className='icon-control transaction-card-update'
+                    href={`/dashboard/transactions/${payment.id}/edit?date=${encodeURIComponent(selectedDate)}`}
+                    aria-label={`Update transaction ${payment.tran_id || payment.id}`}
+                  >
+                    <Pencil size={16} aria-hidden='true' />
+                    <span>Update</span>
+                  </Link>
+                )}
               </article>
             ))}
           </div>

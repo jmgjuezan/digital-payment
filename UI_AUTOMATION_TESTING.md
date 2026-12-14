@@ -34,7 +34,7 @@ For production-build browser performance checks, see [`PERFORMANCE_TESTING.md`](
 
 The package script invokes `scripts/test-ui.ps1`. The runner starts and resets local Supabase, creates a temporary test account and seed data, starts Next.js on port 3100, and runs Playwright on desktop Chromium and Pixel 7 emulation. It resets the local database afterward. No `.env.e2e.local` or hosted test account is needed.
 
-The automated suite currently covers sign-in, both dashboard date limits, transaction filtering, the consolidated payment summary and its displayed formula using seeded Supabase data, mobile page overflow, Add balance typeahead selection, rejection of an unlisted balance type, and fresh server-time validation when saving a transaction while retaining date limits. The suite runs against local Docker Supabase and exercises the real authenticated app and database policies.
+The automated suite currently covers sign-in and sign-out protection, both dashboard date limits, transaction filtering, the consolidated payment summary and its displayed formula using seeded Supabase data, skeletons during async date changes on both dashboards, page overflow across 320px–430px widths, Add balance typeahead selection and rejection of an unlisted balance type, transaction typeahead keyboard selection, Transaction ID requirements for cash-in versus load, and fresh server-time validation when saving a transaction while retaining date limits. The suite runs against local Docker Supabase and exercises the real authenticated app and database policies.
 
 ## Browser and viewport coverage
 

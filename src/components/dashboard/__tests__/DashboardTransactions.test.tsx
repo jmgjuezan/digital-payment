@@ -73,6 +73,9 @@ describe('DashboardTransactions Component', () => {
     )
 
     expect(screen.getByRole('link', { name: 'Edit transaction TX100' })).toHaveAttribute('href', '/dashboard/transactions/1/edit?date=2026-10-31')
+
+    fireEvent.click(screen.getByRole('button', { name: /card view/i }))
+    expect(screen.getByRole('link', { name: 'Update transaction TX100' })).toHaveAttribute('href', '/dashboard/transactions/1/edit?date=2026-10-31')
   })
 
   it('lets moderators edit only transactions dated today or yesterday', () => {
@@ -98,6 +101,11 @@ describe('DashboardTransactions Component', () => {
     expect(screen.getByRole('link', { name: 'Edit transaction TX100' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Edit transaction TX200' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit transaction TXOLD' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /card view/i }))
+    expect(screen.getByRole('link', { name: 'Update transaction TX100' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Update transaction TX200' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Update transaction TXOLD' })).not.toBeInTheDocument()
   })
 
   it('does not show edit controls to standard users', () => {
@@ -112,6 +120,8 @@ describe('DashboardTransactions Component', () => {
     )
 
     expect(screen.queryByRole('link', { name: /edit transaction/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /card view/i }))
+    expect(screen.queryByRole('link', { name: /update transaction/i })).not.toBeInTheDocument()
   })
 
   it('shows creator identity before created time for balance managers in table view only', () => {

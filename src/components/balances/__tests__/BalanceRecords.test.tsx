@@ -37,6 +37,35 @@ describe('BalanceRecords Component', () => {
     expect(screen.getAllByText('GCash').length).toBeGreaterThan(0)
   })
 
+  it('copies computed amounts without the currency symbol in card and table views', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    render(
+      <BalanceRecords
+        balances={mockBalances}
+        payments={[]}
+        hasError={false}
+        hasPaymentError={false}
+        selectedDate='2026-10-31'
+        canManageBalances={true}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy computed amount for GCash CP1' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('25000.00'))
+    expect(screen.getByRole('status')).toHaveTextContent('Computed amount for GCash CP1 copied.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Table view' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Computed amount copied for GCash CP1' }))
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2))
+    expect(writeText).toHaveBeenLastCalledWith('25000.00')
+  })
+
   it('renders skeleton indicators during async date transitions', async () => {
     let resolveAction!: (val: BalancesResult) => void
     const actionPromise = new Promise<BalancesResult>((resolve) => {

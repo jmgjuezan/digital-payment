@@ -12,6 +12,12 @@ function getTodayInManila() {
   return `${values.year}-${values.month}-${values.day}`
 }
 
+function getYesterday(date: string) {
+  const yesterday = new Date(`${date}T00:00:00Z`)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  return yesterday.toISOString().slice(0, 10)
+}
+
 test('dashboard date filters stop at today and filters are available', async ({ page }) => {
   const today = getTodayInManila()
 
@@ -74,4 +80,66 @@ test('unlisted balance type cannot be submitted', async ({ page }) => {
 test('dashboard content does not cause page-level horizontal overflow', async ({ page }) => {
   const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   expect(hasHorizontalOverflow).toBe(false)
+})
+
+test('date changes show dashboard skeletons until async data arrives', async ({ page }) => {
+  const cases = [
+    { route: '/dashboard', dateId: '#dashboard-date', status: 'Loading transactions' },
+    { route: '/balances', dateId: '#balances-date', status: 'Loading balances' },
+  ] as const
+
+  for (const item of cases) {
+    await page.goto(item.route)
+    const date = page.locator(item.dateId)
+    const yesterday = getYesterday(await date.inputValue())
+    let releaseRequest = () => {}
+    const requestGate = new Promise<void>((resolve) => { releaseRequest = resolve })
+    let serverActionHeld = false
+
+    await page.route('**/*', async (route) => {
+      const request = route.request()
+      if (request.method() === 'POST' && request.headers()['next-action']) {
+        serverActionHeld = true
+        await requestGate
+      }
+      await route.continue()
+    })
+
+    try {
+      await date.fill(yesterday)
+      const skeleton = page.getByRole('status', { name: item.status })
+      await expect(skeleton).toBeVisible()
+      await expect.poll(() => serverActionHeld).toBe(true)
+      releaseRequest()
+      await expect(skeleton).not.toBeVisible()
+      await expect(date).toHaveValue(yesterday)
+    } finally {
+      releaseRequest()
+      await page.unroute('**/*')
+    }
+  }
+})
+
+test('signing out returns protected pages to login', async ({ page }) => {
+  await page.goto('/dashboard')
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page).toHaveURL(/\/login/)
+
+  await page.goto('/balances')
+  await expect(page).toHaveURL(/\/login/)
+})
+
+test('dashboard and add transaction screens fit common mobile widths', async ({ page }) => {
+  for (const width of [320, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+
+    for (const route of ['/dashboard', '/balances', '/transactions/new']) {
+      await page.goto(route)
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        page: document.documentElement.scrollWidth,
+      }))
+      expect(dimensions.page, `${route} should fit at ${width}px`).toBeLessThanOrEqual(dimensions.viewport)
+    }
+  }
 })

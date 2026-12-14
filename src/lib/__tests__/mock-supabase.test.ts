@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMockSupabaseClient, isMockMode } from '@/lib/mock-supabase'
 import { mockUser } from '@/lib/mock-data'
 
@@ -11,9 +11,11 @@ async function readQuery<T>(query: unknown): Promise<T> {
 describe('isMockMode', () => {
   afterEach(() => {
     delete process.env.NEXT_PUBLIC_MOCK_MODE
+    vi.unstubAllEnvs()
   })
 
   it('is true only when NEXT_PUBLIC_MOCK_MODE is true', () => {
+    vi.stubEnv('NODE_ENV', 'test')
     process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
     expect(isMockMode()).toBe(true)
 
@@ -21,6 +23,12 @@ describe('isMockMode', () => {
     expect(isMockMode()).toBe(false)
 
     delete process.env.NEXT_PUBLIC_MOCK_MODE
+    expect(isMockMode()).toBe(false)
+  })
+
+  it('cannot be enabled in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    process.env.NEXT_PUBLIC_MOCK_MODE = 'true'
     expect(isMockMode()).toBe(false)
   })
 })

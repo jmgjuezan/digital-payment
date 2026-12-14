@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import NewTransactionForm from '@/components/transactions/NewTransactionForm'
+import { createPayment } from '@/app/transactions/new/actions'
 
 vi.mock('@/app/transactions/new/actions', () => ({
   createPayment: vi.fn(),
@@ -425,6 +426,42 @@ describe('NewTransactionForm — extended coverage', () => {
       const hiddenInput = container.querySelector('input[name="type"]') as HTMLInputElement
       expect(hiddenInput?.value).toBe('')
     })
+
+    it('clears the payment type and charge when the selected device is cleared', () => {
+      render(<NewTransactionForm initialServerTime='2026-11-09T16:47:00.000Z' />)
+      selectDevice('ME')
+
+      const typeInput = screen.getByRole('combobox', { name: /payment type/i })
+      fireEvent.focus(typeInput)
+      fireEvent.click(screen.getByRole('option', { name: 'GCash Cash-in' }))
+      fireEvent.change(screen.getByLabelText(/^amount/i), { target: { value: '500' } })
+      expect(screen.getByRole('spinbutton', { name: /charge/i })).toHaveValue(5)
+
+      const deviceInput = screen.getByRole('combobox', { name: /device/i })
+      fireEvent.change(deviceInput, { target: { value: '' } })
+      fireEvent.blur(deviceInput)
+
+      expect(typeInput).toHaveValue('')
+      expect(screen.getByRole('spinbutton', { name: /charge/i })).toHaveValue(null)
+    })
+
+    it('highlights hovered options and keeps both comboboxes interactive on mouse down', () => {
+      render(<NewTransactionForm initialServerTime='2026-11-09T16:47:00.000Z' />)
+      const deviceInput = screen.getByRole('combobox', { name: /device/i })
+      fireEvent.focus(deviceInput)
+      const deviceOption = screen.getByRole('option', { name: 'ME' })
+      fireEvent.mouseEnter(deviceOption)
+      fireEvent.mouseDown(deviceOption)
+      expect(deviceOption).toHaveClass('is-active')
+
+      fireEvent.click(deviceOption)
+      const typeInput = screen.getByRole('combobox', { name: /payment type/i })
+      fireEvent.focus(typeInput)
+      const paymentOption = screen.getByRole('option', { name: 'GCash Cash-in' })
+      fireEvent.mouseEnter(paymentOption)
+      fireEvent.mouseDown(paymentOption)
+      expect(paymentOption).toHaveClass('is-active')
+    })
   })
 
   describe('amount field', () => {
@@ -458,6 +495,47 @@ describe('NewTransactionForm — extended coverage', () => {
       fireEvent.change(amountInput, { target: { value: '' } })
       expect(chargeInput.value).toBe('')
     })
+
+    it('clamps a manually entered negative charge to zero', () => {
+      render(<NewTransactionForm initialServerTime='2026-11-09T16:47:00.000Z' />)
+
+      const chargeInput = screen.getByRole('spinbutton', { name: /charge/i }) as HTMLInputElement
+      fireEvent.change(chargeInput, { target: { value: '-7' } })
+
+      expect(chargeInput).toHaveValue(0)
+    })
+
+    it('stores an optional note as entered', () => {
+      render(<NewTransactionForm initialServerTime='2026-11-09T16:47:00.000Z' />)
+
+      const noteInput = screen.getByLabelText('Note')
+      fireEvent.change(noteInput, { target: { value: 'Counter transfer' } })
+
+      expect(noteInput).toHaveValue('Counter transfer')
+    })
+  })
+
+  it('focuses and scrolls to the save error returned by the server action', async () => {
+    vi.mocked(createPayment).mockResolvedValue({ error: 'Could not save transaction.' })
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    })
+
+    render(<NewTransactionForm initialServerTime='2026-11-09T16:47:00.000Z' />)
+    selectDevice('ME')
+    const typeInput = screen.getByRole('combobox', { name: /payment type/i })
+    fireEvent.focus(typeInput)
+    fireEvent.click(screen.getByRole('option', { name: 'GCash Cash-in' }))
+    fireEvent.change(screen.getByLabelText(/^amount/i), { target: { value: '500' } })
+    fireEvent.change(screen.getByLabelText(/transaction id/i), { target: { value: 'A123' } })
+    fireEvent.submit(document.getElementById('new-transaction-form') as HTMLFormElement)
+
+    const errorMessage = await screen.findByRole('alert')
+    expect(errorMessage).toHaveTextContent('Could not save transaction.')
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' }))
+    expect(errorMessage).toHaveFocus()
   })
 
   describe('transaction ID field', () => {

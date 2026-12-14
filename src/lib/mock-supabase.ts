@@ -44,7 +44,7 @@ function createQueryBuilder(rows: MockRow[], filters: Filter[] = []): QueryBuild
 }
 
 export function isMockMode() {
-  return process.env.NEXT_PUBLIC_MOCK_MODE === 'true'
+  return process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_MOCK_MODE === 'true'
 }
 
 export function createMockSupabaseClient() {

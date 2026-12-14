@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
   // Skip authentication in mock mode
-  if (process.env.NEXT_PUBLIC_MOCK_MODE === 'true') {
+  if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_MOCK_MODE === 'true') {
     return NextResponse.next()
   }
 

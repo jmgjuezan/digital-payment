@@ -84,6 +84,13 @@ describe('EditTransactionForm', () => {
     expect(screen.getByRole('spinbutton', { name: /charge/i })).toHaveValue(10)
   })
 
+  it('clears the charge when the amount is cleared', () => {
+    render(<EditTransactionForm payment={payment} />)
+    fireEvent.change(screen.getByRole('spinbutton', { name: /amount/i }), { target: { value: '' } })
+
+    expect(screen.getByRole('spinbutton', { name: /charge/i })).toHaveValue(null)
+  })
+
   it('recalculates the charge when the payment type changes and keeps it editable', () => {
     render(<EditTransactionForm payment={payment} />)
 
@@ -97,6 +104,48 @@ describe('EditTransactionForm', () => {
 
     fireEvent.change(screen.getByRole('spinbutton', { name: /charge/i }), { target: { value: '12' } })
     expect(screen.getByRole('spinbutton', { name: /charge/i })).toHaveValue(12)
+  })
+
+  it('supports keyboard selection, wrapping, and escape in both comboboxes', () => {
+    const { container } = render(<EditTransactionForm payment={payment} />)
+    const typeInput = screen.getByRole('combobox', { name: /payment type/i })
+    fireEvent.change(typeInput, { target: { value: '' } })
+    fireEvent.focus(typeInput)
+    fireEvent.keyDown(typeInput, { key: 'ArrowDown' })
+    expect(container.querySelector('#edit-type-option-0')).toHaveClass('is-active')
+    fireEvent.keyDown(typeInput, { key: 'Enter' })
+    expect(container.querySelector('input[name="type"]')).toHaveValue('AllBank Cash-out')
+
+    const deviceInput = screen.getByRole('combobox', { name: /device/i })
+    fireEvent.change(deviceInput, { target: { value: '' } })
+    fireEvent.focus(deviceInput)
+    fireEvent.keyDown(deviceInput, { key: 'ArrowUp' })
+    expect(container.querySelector('#edit-device-option-8')).toHaveClass('is-active')
+    fireEvent.keyDown(deviceInput, { key: 'ArrowDown' })
+    fireEvent.keyDown(deviceInput, { key: 'Enter' })
+    expect(deviceInput).toHaveValue('CP1')
+
+    fireEvent.focus(typeInput)
+    fireEvent.keyDown(typeInput, { key: 'Escape' })
+    expect(screen.queryByRole('listbox', { name: 'Payment type options' })).not.toBeInTheDocument()
+  })
+
+  it('prevents combobox options from taking focus on mouse down', () => {
+    render(<EditTransactionForm payment={payment} />)
+    const typeInput = screen.getByRole('combobox', { name: /payment type/i })
+    fireEvent.focus(typeInput)
+    const typeOption = screen.getByRole('option', { name: 'GCash Cash-in' })
+    const typeMouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    typeOption.dispatchEvent(typeMouseDown)
+    expect(typeMouseDown.defaultPrevented).toBe(true)
+
+    const deviceInput = screen.getByRole('combobox', { name: /device/i })
+    fireEvent.change(deviceInput, { target: { value: '' } })
+    fireEvent.focus(deviceInput)
+    const deviceOption = screen.getByRole('option', { name: 'CP1' })
+    const deviceMouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    deviceOption.dispatchEvent(deviceMouseDown)
+    expect(deviceMouseDown.defaultPrevented).toBe(true)
   })
 
   it('clears the charge when a Load payment type is selected', () => {
@@ -148,5 +197,32 @@ describe('EditTransactionForm', () => {
       expect(dialog).not.toHaveAttribute('open')
       expect(screen.getByRole('alert')).toHaveTextContent('Update failed')
     })
+  })
+
+  it('shows an error if the update action rejects', async () => {
+    vi.mocked(updatePayment).mockRejectedValue(new Error('network failed'))
+    render(<EditTransactionForm payment={payment} />)
+    fireEvent.submit(screen.getByRole('combobox', { name: /payment type/i }).closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not update the transaction. Try again.')
+  })
+
+  it('prevents cancelling the saving dialog while the update is pending', async () => {
+    let resolveUpdate!: (result: { error: string }) => void
+    const updatePromise = new Promise<{ error: string }>((resolve) => {
+      resolveUpdate = resolve
+    })
+    vi.mocked(updatePayment).mockReturnValue(updatePromise as unknown as ReturnType<typeof updatePayment>)
+    render(<EditTransactionForm payment={payment} />)
+    fireEvent.submit(screen.getByRole('combobox', { name: /payment type/i }).closest('form')!)
+
+    const dialog = screen.getByRole('dialog', { hidden: true })
+    await waitFor(() => expect(dialog).toHaveAttribute('open'))
+    const cancelEvent = new Event('cancel', { cancelable: true })
+    dialog.dispatchEvent(cancelEvent)
+    expect(cancelEvent.defaultPrevented).toBe(true)
+
+    resolveUpdate({ error: 'Update cancelled' })
+    await waitFor(() => expect(dialog).not.toHaveAttribute('open'))
   })
 })

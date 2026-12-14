@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { CalendarDays, LayoutGrid, List, WalletCards } from 'lucide-react'
+import { CalendarDays, Check, Copy, LayoutGrid, List, WalletCards } from 'lucide-react'
 import { getBalancesForDate } from '@/app/balances/actions'
 
 export type Balance = {
@@ -27,6 +27,7 @@ type BalanceWithActivity = Balance & {
 }
 
 type ViewMode = 'table' | 'cards'
+type CopyStatus = 'copied' | 'failed'
 
 const currency = new Intl.NumberFormat('en-PH', {
   style: 'currency',
@@ -93,8 +94,46 @@ export default function BalanceRecords({
   const [isDateLoading, setIsDateLoading] = useState(false)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [viewMode, setViewMode] = useState<ViewMode>('cards')
+  const [copyStatuses, setCopyStatuses] = useState<Record<number, CopyStatus>>({})
   const dateRequestId = useRef(0)
   const today = serverToday ?? initialSelectedDate
+
+  async function copyComputedAmount(balance: BalanceWithActivity) {
+    try {
+      await navigator.clipboard.writeText(balance.computedAmount.toFixed(2))
+      setCopyStatuses((statuses) => ({ ...statuses, [balance.id]: 'copied' }))
+    } catch {
+      setCopyStatuses((statuses) => ({ ...statuses, [balance.id]: 'failed' }))
+    }
+  }
+
+  function renderComputedAmountCopy(balance: BalanceWithActivity) {
+    const status = copyStatuses[balance.id]
+    const label = status === 'copied'
+      ? `Computed amount copied for ${balance.type} ${balance.device}`
+      : status === 'failed'
+        ? `Could not copy computed amount for ${balance.type} ${balance.device}`
+        : `Copy computed amount for ${balance.type} ${balance.device}`
+
+    return (
+      <>
+        <button
+          className='type-summary-copy-button computed-balance-copy-button'
+          type='button'
+          aria-label={label}
+          title='Copy amount without peso sign or commas'
+          onClick={() => void copyComputedAmount(balance)}
+        >
+          {status === 'copied' ? <Check size={16} aria-hidden='true' /> : <Copy size={16} aria-hidden='true' />}
+        </button>
+        {status && (
+          <span className='sr-only' role='status' aria-live='polite'>
+            {status === 'copied' ? `Computed amount for ${balance.type} ${balance.device} copied.` : `Could not copy computed amount for ${balance.type} ${balance.device}.`}
+          </span>
+        )}
+      </>
+    )
+  }
 
   async function handleDateChange(date: string) {
     if (!date || date > today || date === selectedDate) return
@@ -253,7 +292,12 @@ export default function BalanceRecords({
                     <td>{currency.format(balance.cashOut)}</td>
                     <td>{balance.type}</td>
                     <td>{balance.device}</td>
-                    <td className='amount-cell'>{currency.format(balance.computedAmount)}</td>
+                    <td className='amount-cell'>
+                      <span className='computed-balance-amount-value'>
+                        {currency.format(balance.computedAmount)}
+                        {renderComputedAmountCopy(balance)}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -268,7 +312,10 @@ export default function BalanceRecords({
                     <span className='transaction-type'>{balance.type}</span>
                     <span className='transaction-device'>{balance.device}</span>
                   </div>
-                  <strong className='transaction-amount'>{currency.format(balance.computedAmount)}</strong>
+                  <div className='computed-balance-card-amount'>
+                    <strong className='transaction-amount'>{currency.format(balance.computedAmount)}</strong>
+                    {renderComputedAmountCopy(balance)}
+                  </div>
                 </div>
                 <dl className='transaction-details'>
                   <div className='transaction-detail'>
