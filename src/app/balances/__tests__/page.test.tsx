@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import BalancesPage from '@/app/balances/page'
 
-const { mockGetUser, mockRoleQuery, mockBalanceOrder, mockPaymentLte } = vi.hoisted(() => ({
+const { mockGetUser, mockRoleQuery, mockBalanceOrder, mockPaymentEq } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockRoleQuery: vi.fn(),
   mockBalanceOrder: vi.fn(),
-  mockPaymentLte: vi.fn(),
+  mockPaymentEq: vi.fn(),
 }))
 
 vi.mock('next/headers', () => ({ cookies: vi.fn().mockResolvedValue({ getAll: vi.fn(), set: vi.fn() }) }))
@@ -22,7 +22,7 @@ vi.mock('@supabase/ssr', () => ({
         ? { select: () => ({ eq: () => ({ maybeSingle: mockRoleQuery }) }) }
         : table === 'balances'
           ? { select: () => ({ eq: () => ({ order: mockBalanceOrder }) }) }
-          : { select: () => ({ gte: () => ({ lte: mockPaymentLte }) }) },
+          : { select: () => ({ eq: mockPaymentEq }) },
     }
   }),
 }))
@@ -35,7 +35,7 @@ describe('BalancesPage', () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1', email: 'test@example.com' } } })
     mockRoleQuery.mockResolvedValue({ data: { role: 'admin' }, error: null })
     mockBalanceOrder.mockResolvedValue({ data: [], error: null })
-    mockPaymentLte.mockResolvedValue({ data: [], error: null })
+    mockPaymentEq.mockResolvedValue({ data: [], error: null })
   })
 
   it('redirects when Supabase is not configured', async () => {
@@ -67,7 +67,7 @@ describe('BalancesPage', () => {
     expect(suspense.props.fallback.props.selectedDate).toBe('2020-01-02')
     expect(suspense.props.children.props.selectedDate).toBe('2020-01-02')
     expect(mockBalanceOrder).toHaveBeenCalledWith('created_at', { ascending: false })
-    expect(mockPaymentLte).toHaveBeenCalled()
+    expect(mockPaymentEq).toHaveBeenCalledWith('date', '2020-01-02')
 
     const records = await suspense.props.children.type(suspense.props.children.props)
     expect(records.type.name).toBe('BalanceRecords')
@@ -79,7 +79,7 @@ describe('BalancesPage', () => {
 
   it('passes independent balance and payment query errors to the records component', async () => {
     mockBalanceOrder.mockResolvedValue({ data: null, error: { message: 'balance read failed' } })
-    mockPaymentLte.mockResolvedValue({ data: null, error: { message: 'payment read failed' } })
+    mockPaymentEq.mockResolvedValue({ data: null, error: { message: 'payment read failed' } })
     const page = await BalancesPage({ searchParams: Promise.resolve({}) })
     const suspense = page.props.children[1].props.children
 

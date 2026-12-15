@@ -7,8 +7,7 @@ const mockRoleMaybeSingle = vi.fn()
 const mockSelect = vi.fn()
 const mockEq = vi.fn()
 const mockOrder = vi.fn()
-const mockGte = vi.fn()
-const mockLte = vi.fn()
+const mockPaymentEq = vi.fn()
 
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
@@ -43,16 +42,15 @@ describe('getBalancesForDate — extended coverage', () => {
     mockRoleMaybeSingle.mockResolvedValue({ data: { role: 'moderator' }, error: null })
 
     // Default chain: .select().eq().order() for balances
-    //                .select().gte().lte() for payments
+    //                .select().eq() for payments
     mockEq.mockReturnValue({ order: mockOrder })
     mockOrder.mockResolvedValue({ data: [], error: null })
-    mockGte.mockReturnValue({ lte: mockLte })
-    mockLte.mockResolvedValue({ data: [], error: null })
+    mockPaymentEq.mockResolvedValue({ data: [], error: null })
 
     // select returns different chain per call — use mockReturnValueOnce
     mockSelect
       .mockReturnValueOnce({ eq: mockEq })   // balances query
-      .mockReturnValueOnce({ gte: mockGte }) // payments query
+      .mockReturnValueOnce({ eq: mockPaymentEq }) // payments query
   })
 
   it('returns error result for invalid date format', async () => {
@@ -86,7 +84,7 @@ describe('getBalancesForDate — extended coverage', () => {
 
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
     mockOrder.mockResolvedValue({ data: mockBalances, error: null })
-    mockLte.mockResolvedValue({ data: mockPayments, error: null })
+    mockPaymentEq.mockResolvedValue({ data: mockPayments, error: null })
 
     const result = await getBalancesForDate('2026-10-31')
     expect(result.balances).toEqual(mockBalances)
@@ -98,7 +96,7 @@ describe('getBalancesForDate — extended coverage', () => {
   it('returns hasError when balances query fails', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
     mockOrder.mockResolvedValue({ data: null, error: { message: 'db error' } })
-    mockLte.mockResolvedValue({ data: [], error: null })
+    mockPaymentEq.mockResolvedValue({ data: [], error: null })
 
     const result = await getBalancesForDate('2026-10-31')
     expect(result.hasError).toBe(true)
@@ -108,7 +106,7 @@ describe('getBalancesForDate — extended coverage', () => {
   it('returns hasPaymentError when payments query fails', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
     mockOrder.mockResolvedValue({ data: [], error: null })
-    mockLte.mockResolvedValue({ data: null, error: { message: 'payment error' } })
+    mockPaymentEq.mockResolvedValue({ data: null, error: { message: 'payment error' } })
 
     const result = await getBalancesForDate('2026-10-31')
     expect(result.hasPaymentError).toBe(true)

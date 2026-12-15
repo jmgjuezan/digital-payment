@@ -37,7 +37,7 @@ export default function BalancesDashboardSkeleton({ selectedDate }: { selectedDa
         <div className='balances-toolbar'>
           <div>
             <h2>Computed balances</h2>
-            <p>Starting balance minus cash-ins and loads, plus cash-outs, through today.</p>
+            <p>Starting balance adjusted by cash-ins, loads, and cash-outs on this date.</p>
           </div>
         </div>
         <SkeletonTable columns={6} />

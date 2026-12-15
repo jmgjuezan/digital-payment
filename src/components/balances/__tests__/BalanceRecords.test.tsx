@@ -143,6 +143,24 @@ describe('BalanceRecords Component', () => {
     expect(screen.getByText('Cash-in and load')).toBeInTheDocument()
   })
 
+  it('uses only payments on the selected date for the computed balance', () => {
+    render(
+      <BalanceRecords
+        balances={mockBalances}
+        payments={[
+          { type: 'GCash Cash-in', device: 'CP1', amount: 500, date: '2026-10-31' },
+          { type: 'GCash Cash-out', device: 'CP1', amount: 200, date: '2026-11-01' },
+        ]}
+        hasError={false}
+        hasPaymentError={false}
+        selectedDate='2026-10-31'
+        canManageBalances={true}
+      />
+    )
+
+    expect(screen.getAllByText('₱24,500.00').length).toBeGreaterThan(0)
+  })
+
   it('shows the empty state when there are no balances', () => {
     render(<BalanceRecords balances={[]} payments={[]} hasError={false} hasPaymentError={false} selectedDate='2026-10-31' canManageBalances={true} />)
 

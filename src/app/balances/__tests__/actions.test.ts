@@ -104,9 +104,7 @@ describe('getBalancesForDate action', () => {
       }),
     })
     mockPaymentsSelect.mockReturnValue({
-      gte: () => ({
-        lte: () => Promise.resolve({ data: [], error: null }),
-      }),
+      eq: () => Promise.resolve({ data: [], error: null }),
     })
 
     await expect(getBalancesForDate(today)).resolves.toEqual({
@@ -132,9 +130,7 @@ describe('getBalancesForDate action', () => {
       }),
     })
     mockPaymentsSelect.mockReturnValue({
-      gte: () => ({
-        lte: () => Promise.resolve({ data: mockPayments, error: null }),
-      }),
+      eq: () => Promise.resolve({ data: mockPayments, error: null }),
     })
 
     const result = await getBalancesForDate(today)
@@ -151,7 +147,7 @@ describe('getBalancesForDate action', () => {
       eq: () => ({ order: () => Promise.resolve({ data: null, error: { message: 'balance read failed' } }) }),
     })
     mockPaymentsSelect.mockReturnValue({
-      gte: () => ({ lte: () => Promise.resolve({ data: null, error: { message: 'payment read failed' } }) }),
+      eq: () => Promise.resolve({ data: null, error: { message: 'payment read failed' } }),
     })
 
     expect(await getBalancesForDate(today)).toEqual({

@@ -440,6 +440,7 @@ button, a, input { font: inherit; }
 .computed-balance-total-card { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border: 1px solid #1f6b4e; border-radius: 8px; background: #e8f4ed; color: #183d30; font-size: 13px; font-weight: 600; }
 .computed-balance-amount-value, .computed-balance-card-amount { display: inline-flex; align-items: center; gap: 4px; }
 .computed-balance-copy-button { width: 44px; height: 44px; justify-items: start; padding-left: 6px; }
+.computed-balance-copy-button:hover { border-color: transparent; background: transparent; color: #52675a; }
 .transaction-card-top > .computed-balance-card-amount { display: flex; flex: 0 0 auto; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
 .transactions-empty, .transactions-message { display: grid; justify-items: center; gap: 9px; min-height: 235px; align-content: center; padding: 28px; border: 1px solid #e1e7e1; border-radius: 8px; background: #fff; text-align: center; }
 .empty-icon { display: grid; width: 45px; height: 45px; place-items: center; margin-bottom: 4px; border-radius: 50%; background: #e6f1e9; color: #1f6b4e; }

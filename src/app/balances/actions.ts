@@ -53,8 +53,7 @@ export async function getBalancesForDate(date: string) {
     supabase
       .from('payments')
       .select('type, device, amount, date')
-      .gte('date', date)
-      .lte('date', today),
+      .eq('date', date),
   ])
 
   return {

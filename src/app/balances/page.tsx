@@ -71,7 +71,7 @@ export default async function BalancesPage({
 
     const dataPromise: Promise<BalancesPageData> = Promise.resolve({
       balances: mockBalances.filter((b) => b.date === selectedDate),
-      payments: mockTransactions.filter((p) => p.date >= selectedDate && p.date <= today),
+      payments: mockTransactions.filter((p) => p.date === selectedDate),
       hasError: false,
       hasPaymentError: false,
     })
@@ -143,8 +143,7 @@ export default async function BalancesPage({
     supabase
       .from('payments')
       .select('type, device, amount, date')
-      .gte('date', selectedDate)
-      .lte('date', today),
+      .eq('date', selectedDate),
   ]).then(([balanceResult, paymentResult]) => ({
     balances: (balanceResult.data ?? []) as unknown as Balance[],
     payments: (paymentResult.data ?? []) as unknown as BalancePayment[],

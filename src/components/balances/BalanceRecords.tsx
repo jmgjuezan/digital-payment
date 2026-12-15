@@ -167,7 +167,7 @@ export default function BalanceRecords({
   const balancesWithActivity = useMemo<BalanceWithActivity[]>(() => balances.map((balance) => {
     const matchingPayments = payments.filter((payment) => payment.device === balance.device
       && payment.type.toLowerCase().startsWith(balance.type.toLowerCase())
-      && payment.date >= balance.date)
+      && payment.date === balance.date)
     const cashIn = matchingPayments
       .filter((payment) => /cash-in|load/i.test(payment.type))
       .reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
@@ -253,7 +253,7 @@ export default function BalanceRecords({
         <div className='balances-toolbar'>
           <div>
             <h2 id='computed-balances-title'>Computed balances</h2>
-            <p>Starting balance minus cash-ins and loads, plus cash-outs, through today.</p>
+            <p>Starting balance adjusted by cash-ins, loads, and cash-outs on this date.</p>
           </div>
         </div>
         {hasPaymentError && (
